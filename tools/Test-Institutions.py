@@ -72,8 +72,8 @@ class World(anea.World):
             elif key=='ac_macro_ready':results.append((self.fiscal and country.exists and country.owned and country.variables['ac_macro_identity']==country.identity)==(value=='yes'))
             elif key=='check_variable' and value[0][0]=='var':
                 data=fields(value);a=self.number(data['var'],country);b=self.number(data['value'],country)
-                if data['compare']!='equals':raise AssertionError('Unsupported structured comparison '+data['compare'])
-                results.append(a==b)
+                if data['compare'] not in ('equals','greater_than_or_equals','less_than_or_equals'):raise AssertionError('Unsupported structured comparison '+data['compare'])
+                results.append(a==b if data['compare']=='equals' else a>=b if data['compare']=='greater_than_or_equals' else a<=b)
             else:results.append(super().trigger([(key,op,value)],country))
         return all(results)
 

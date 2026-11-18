@@ -56,12 +56,12 @@ has_global_flag = ac_anea_accord date > 2000.1.9 date < 2005.12.31
 NOT = { has_global_flag = ac_anea_service_active }
 NOT = { has_global_flag = ac_anea_aid_frozen }
 NOT = { has_country_flag = ac_anea_service_cooldown }
-political_power >= 25
+NOT = { has_political_power < 25 }
 OR = { NOT = { has_global_flag = ac_anea_sanctions_active } EVA = { has_country_flag = EVA_an_audited_distribution } }
-EVA = { OR = { NOT = { has_country_flag = EVA_an_audited_distribution } political_power >= 15 } }''',
+EVA = { OR = { NOT = { has_country_flag = EVA_an_audited_distribution } NOT = { has_political_power < 15 } } }''',
         'ac_anea_alternative_eligible': '''ac_anea_pair_valid = yes has_global_flag = ac_anea_accord
-EMM = { check_variable = { ac_anea_monitored_cycles >= 2 } }
-EVA = { has_country_flag = EVA_an_audited_distribution check_variable = { ac_anea_recovery >= 40 } }''',
+EMM = { check_variable = { var = ac_anea_monitored_cycles value = 2 compare = greater_than_or_equals } }
+EVA = { has_country_flag = EVA_an_audited_distribution check_variable = { var = ac_anea_recovery value = 40 compare = greater_than_or_equals } }''',
         'ac_anea_bureau_eligible': '''original_tag = EMM ac_anea_active = yes date > 2004.1.31 date < 2005.12.31
 ac_anea_pair_valid = yes has_global_flag = ac_anea_accord
 NOT = { has_global_flag = ac_anea_sanctions_active }
@@ -91,7 +91,7 @@ else = { set_variable = { ac_anea_recovery = 15 } }''')) + 'ac_anea_bound = yes'
         body = 'set_variable = { ac_anea_recovery = ' + str(base) + ' }\n'
         # Threshold steps implement floor exactly using known engine primitives.
         for threshold in range(divisor, 101, divisor):
-            body += guarded('check_variable = { ac_anea_preparedness >= ' + str(threshold) + ' }', 'add_to_variable = { ac_anea_recovery = 1 }')
+            body += guarded('check_variable = { var = ac_anea_preparedness value = ' + str(threshold) + ' compare = greater_than_or_equals }', 'add_to_variable = { ac_anea_recovery = 1 }')
         body += 'clamp_variable = { var = ac_anea_recovery min = 0 max = ' + str(cap) + ' }'
         conversion += guarded('original_tag = ' + tag, body)
     effects['ac_anea_resolve_crisis'] = guarded('ac_anea_active = yes date > 1999.7.7 NOT = { has_country_flag = ac_anea_crisis }', 'set_country_flag = ac_anea_crisis\n' + conversion + 'ac_anea_bound = yes')
@@ -177,7 +177,7 @@ else = { set_global_flag = ac_anea_sanctions_unavailable }''')
 set_global_flag = ac_anea_sanctions_lifted
 EVA = { remove_ideas = ac_anea_sanctions }
 news_event = { id = ac_anea.12 days = 1 }''')
-    effects['ac_anea_resume_aid'] = guarded('original_tag = EMM ac_anea_active = yes ac_anea_pair_valid = yes has_global_flag = ac_anea_accord has_global_flag = ac_anea_aid_frozen EVA = { has_country_flag = EVA_an_audited_distribution } political_power >= 25', '''add_political_power = -25
+    effects['ac_anea_resume_aid'] = guarded('original_tag = EMM ac_anea_active = yes ac_anea_pair_valid = yes has_global_flag = ac_anea_accord has_global_flag = ac_anea_aid_frozen EVA = { has_country_flag = EVA_an_audited_distribution } NOT = { has_political_power < 25 }', '''add_political_power = -25
 clr_global_flag = ac_anea_aid_frozen
 set_global_flag = ac_anea_aid_reformed''')
     effects['ac_anea_found_bureau'] = guarded('ac_anea_bureau_eligible = yes', '''set_global_flag = ac_anea_bureau
@@ -208,9 +208,9 @@ ac_anea_calendar = yes
 ac_anea_campaign_weekly = yes
 ac_anea_bound = yes'''
     for kind, condition, reward, cooldown in [
-        ('prepare', 'ac_anea_active = yes date < 1999.7.8 political_power >= 25 NOT = { has_country_flag = ac_anea_prepare_cooldown }', 'add_political_power = -25\nadd_to_variable = { ac_anea_preparedness = 3 }', 180),
-        ('repair', 'ac_anea_active = yes has_country_flag = ac_anea_crisis political_power >= 35 NOT = { has_country_flag = ac_anea_repair_cooldown }', 'add_political_power = -35\nadd_to_variable = { ac_anea_recovery = 4 }', 180),
-        ('train', 'ac_anea_active = yes political_power >= 25 NOT = { has_country_flag = ac_anea_train_cooldown }', 'add_political_power = -25\narmy_experience = 6\nair_experience = 3', 180),
+        ('prepare', 'ac_anea_active = yes date < 1999.7.8 NOT = { has_political_power < 25 } NOT = { has_country_flag = ac_anea_prepare_cooldown }', 'add_political_power = -25\nadd_to_variable = { ac_anea_preparedness = 3 }', 180),
+        ('repair', 'ac_anea_active = yes has_country_flag = ac_anea_crisis NOT = { has_political_power < 35 } NOT = { has_country_flag = ac_anea_repair_cooldown }', 'add_political_power = -35\nadd_to_variable = { ac_anea_recovery = 4 }', 180),
+        ('train', 'ac_anea_active = yes NOT = { has_political_power < 25 } NOT = { has_country_flag = ac_anea_train_cooldown }', 'add_political_power = -25\narmy_experience = 6\nair_experience = 3', 180),
     ]:
         triggers['ac_anea_can_' + kind] = condition + ' NOT = { has_country_flag = ac_anea_domestic_allocation }'
         effects['ac_anea_' + kind] = guarded('ac_anea_can_' + kind + ' = yes', reward + '\nset_country_flag = { flag = ac_anea_domestic_allocation days = 180 }\nset_country_flag = { flag = ac_anea_' + kind + '_cooldown days = ' + str(cooldown) + ' }\nadd_timed_idea = { idea = ac_anea_domestic_works days = 180 }\nac_anea_bound = yes')
@@ -284,7 +284,7 @@ def build_decisions():
     for ident, title, desc, condition, effect, visible in [
         ('offer', 'Propose the Relief Accord', 'Send the once-only founding offer. Estovakia has sixty days to respond. Separate service authorisations pay for actual assistance.', 'ac_anea_can_offer = yes', 'ac_anea_offer_aid = yes', 'date > 2000.1.9 date < 2000.3.11 NOT = { has_global_flag = ac_anea_offer_attempted }'),
         ('serve', 'Authorise a Relief Service', 'Pay 25 political power and carry a 1% consumer-goods burden for 180 days. Monitored participation also costs Estovakia 15 political power. Three deliveries give 4 recovery each under monitoring, or 2 each under command distribution. Completion is followed by a 180-day cooldown.', 'ac_anea_can_serve = yes', 'ac_anea_authorize_service = yes', 'has_global_flag = ac_anea_accord'),
-        ('resume', 'Reopen Aid under Audited Distribution', 'Pay 25 political power to reopen the suspended accord after Estovakia adopts audited distribution. Service authorisation remains a separate payment.', 'has_global_flag = ac_anea_aid_frozen ac_anea_pair_valid = yes EVA = { has_country_flag = EVA_an_audited_distribution } political_power >= 25', 'ac_anea_resume_aid = yes', 'has_global_flag = ac_anea_accord has_global_flag = ac_anea_aid_frozen'),
+        ('resume', 'Reopen Aid under Audited Distribution', 'Pay 25 political power to reopen the suspended accord after Estovakia adopts audited distribution. Service authorisation remains a separate payment.', 'has_global_flag = ac_anea_aid_frozen ac_anea_pair_valid = yes EVA = { has_country_flag = EVA_an_audited_distribution } NOT = { has_political_power < 25 }', 'ac_anea_resume_aid = yes', 'has_global_flag = ac_anea_accord has_global_flag = ac_anea_aid_frozen'),
         ('review', 'Recognise Verified Reconstruction Reform', 'Lift active sanctions after audited distribution, two completed monitored services, recovery of at least 40 and a still-valid accord. This does not undo the earlier review or replay rewards.', 'has_global_flag = ac_anea_sanctions_active ac_anea_alternative_eligible = yes', 'ac_anea_reconsider_sanctions = yes', 'has_global_flag = ac_anea_sanctions_active'),
         ('bureau', 'Open the Anean Consultative Bureau', 'Coordinate civilian information and relief logistics with Estovakia. Invite Nordennavic where eligible. This creates no common state, military alliance or forced integration.', 'ac_anea_bureau_eligible = yes', 'ac_anea_found_bureau = yes', 'date > 2004.1.31 NOT = { has_global_flag = ac_anea_bureau }'),
     ]: relief.append(decision('ac_anea_' + ident + '_decision', title, desc, 'ac_anea_active = yes ' + condition, effect, tag='EMM', visible='ac_anea_active = yes ' + visible))

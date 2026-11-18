@@ -47,7 +47,7 @@ class World(ucw.World):
     def trigger(self, nodes, country):
         answers = []
         for key, operator, value in nodes:
-            if key == 'political_power':
+            if key in ('political_power', 'has_political_power'):
                 answers.append({'=': country.political_power == float(value), '>': country.political_power > float(value), '<': country.political_power < float(value), '>=': country.political_power >= float(value), '<=': country.political_power <= float(value)}[operator])
             elif key == 'has_focus_tree': answers.append(country.tree == value)
             elif key == 'has_completed_focus': answers.append(value in country.focuses)
@@ -55,9 +55,9 @@ class World(ucw.World):
             elif key == 'focus_progress':
                 data = {k: v for k, _, v in value};progress = 1 if data['focus'] in country.focuses else .5 if country.active_focus == data['focus'] else 0
                 answers.append(progress > float(data['progress']))
-            elif key == 'check_variable' and value[0][1] in ('>=', '<='):
-                name, comparison, operand = value[0];left, right = self.number(name, country), self.number(operand, country)
-                answers.append(left >= right if comparison == '>=' else left <= right)
+            elif key == 'check_variable' and value[0][0] == 'var' and {k: v for k, _, v in value}['compare'] in ('greater_than_or_equals', 'less_than_or_equals'):
+                data = {k: v for k, _, v in value};left, right = self.number(data['var'], country), self.number(data['value'], country)
+                answers.append(left >= right if data['compare'] == 'greater_than_or_equals' else left <= right)
             else: answers.append(super().trigger([(key, operator, value)], country))
         return all(answers)
 

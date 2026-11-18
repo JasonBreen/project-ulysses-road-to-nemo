@@ -152,13 +152,21 @@ def validate_pwi_layout(text):
 ECONOMY = 'mod/2985041246/common/scripted_effects/ac_economy_compat.txt'
 MACRO = 'mod/2985041246/common/scripted_effects/ac_macro_effects.txt'
 RECONSTRUCTION = 'mod/2985041246/common/scripted_effects/ac_reconstruction.txt'
-NATIVE_SYNTAX_FILES = {ECONOMY, MACRO, RECONSTRUCTION}
+# Follow-up to N007 (static repair, 15 November 2026). The native log showed the
+# same rejection in every other owner: the remaining >= / <= check_variable
+# shorthand, and "political_power >= N", which is not a trigger in the installed
+# build (documentation/triggers_documentation.md lists has_political_power only).
+ANEA = 'mod/2985041246/common/scripted_effects/ac_anea.txt'
+FACTIONS = 'mod/2985041246/common/scripted_effects/ac_factions_effects.txt'
+POLITICS = 'mod/2985041246/common/scripted_effects/ac_politics.txt'
+NATIVE_SYNTAX_FILES = {ECONOMY, MACRO, RECONSTRUCTION, ANEA, FACTIONS, POLITICS}
+NATIVE_SYNTAX_KEYS = {'global_date', 'negated_triggers', 'comparison_operators'}
 COMPARISONS = (('greater_than_or_equals', '>='), ('less_than_or_equals', '<='))
 
 
 def undo_native_syntax(source, substitutions):
     """Spell the reviewed native forms the way the previously admitted text did."""
-    if set(substitutions) != {'global_date', 'negated_triggers', 'comparison_operators'}:
+    if set(substitutions) - {'political_power_floor'} != NATIVE_SYNTAX_KEYS:
         raise ValueError('Unexpected native syntax substitutions')
     text = source
     if substitutions['global_date']:
@@ -171,6 +179,8 @@ def undo_native_syntax(source, substitutions):
         for word, operator in COMPARISONS:
             text = re.sub(r'check_variable = \{ var = (\S+) value = (\S+) compare = ' + word + r' \}',
                           r'check_variable = { \1 ' + operator + r' \2 }', text)
+    if substitutions.get('political_power_floor'):
+        text = re.sub(r'NOT = \{ has_political_power < (\d+) \}', r'political_power >= \1', text)
     return text
 
 

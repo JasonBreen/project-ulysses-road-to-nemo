@@ -287,7 +287,10 @@ class Definitions(Captured):
             # The original protected capture is still the start of the chain.
             self.assertEqual(baseline[path],composed[path]['old_sha256']);self.assertEqual(row['new_sha256'],composed[path]['new_sha256'])
             if previous is None:self.assertEqual(baseline[path],row['old_sha256'])
-            self.assertNotRegex(source,r'(?<![.\w])date \}|value = date\b|\w+ = no \}|check_variable = \{ \w+ [<>]= ')
+            # The follow-up rows respell comparisons only. The installed game negates its own scripted
+            # triggers with "= no" (908 uses in its common folder), so those rows keep that form.
+            followup='political_power_floor' in row['substitutions']
+            self.assertNotRegex(source,r'(?<![.\w])date \}|value = date\b|check_variable = \{ \w+ [<>]= |(?<![\w])political_power [<>]'+('' if followup else r'|\w+ = no \}'))
             name=row['changed'][0]
             mutations=(source.replace('global.date','global.year',1) if row['substitutions']['global_date'] else source.replace('= yes','= no',1),
                        source+'\nac_unreviewed_extra = { log = "unreviewed" }\n',

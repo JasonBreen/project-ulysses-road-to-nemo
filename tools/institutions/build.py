@@ -49,8 +49,8 @@ def triggers(profiles):
     rows=[block('ac_pol_profiled',block('custom_trigger_tooltip','tooltip = ac_pol_profiled_tt\n'+block('OR',tags))),
           block('ac_pol_active','ac_pol_profiled = yes has_country_flag = ac_pol_initialized has_capitulated = no any_owned_state = { always = yes }'),
           block('ac_pol_uses_regional_tree',block('custom_trigger_tooltip','tooltip = ac_pol_regional_tt\n'+block('OR','\n'.join('original_tag = '+r['tag'] for r in profiles if r['regional_tree'])))),
-          block('ac_pol_can_adopt','ac_pol_active = yes political_power >= 30 check_variable = { ac_pol_capacity >= 15 } NOT = { has_country_flag = ac_pol_policy_cooldown }'),
-          block('ac_pol_can_work','ac_pol_active = yes political_power >= 25 NOT = { has_country_flag = ac_pol_work_cooldown } check_variable = { ac_pol_capacity < 100 }')]
+          block('ac_pol_can_adopt','ac_pol_active = yes NOT = { has_political_power < 30 } check_variable = { var = ac_pol_capacity value = 15 compare = greater_than_or_equals } NOT = { has_country_flag = ac_pol_policy_cooldown }'),
+          block('ac_pol_can_work','ac_pol_active = yes NOT = { has_political_power < 25 } NOT = { has_country_flag = ac_pol_work_cooldown } check_variable = { ac_pol_capacity < 100 }')]
     ids=[]
     for source in [MOD/'common/national_focus/generic.txt',*sorted((MOD/'common/continuous_focus').glob('*.txt'))]:
         ids += [get(n,'id') for k,n in walk(parse(source.read_text(encoding='utf-8-sig'))) if k=='focus']
@@ -115,10 +115,10 @@ def build_effects(profiles):
         if name!='audit':condition+=' has_country_flag = ac_pol_'+('records' if name=='records' else name)+'_unlocked'
         effect('ac_pol_work_'+name,guarded(condition,
             'add_political_power = -25\nadd_to_variable = { ac_pol_capacity = '+str(gain)+' }\n'+extra+'\nadd_timed_idea = { idea = ac_pol_attention days = 90 }\nset_country_flag = { flag = ac_pol_work_cooldown days = 90 }\nac_pol_bounds = yes'))
-    effect('ac_pol_emergency_review',guarded('ac_pol_active = yes check_variable = { ac_pol_capacity < 15 } political_power >= 10 NOT = { has_country_flag = ac_pol_recovery_cooldown }',
+    effect('ac_pol_emergency_review',guarded('ac_pol_active = yes check_variable = { ac_pol_capacity < 15 } NOT = { has_political_power < 10 } NOT = { has_country_flag = ac_pol_recovery_cooldown }',
         'add_political_power = -10\nadd_to_variable = { ac_pol_capacity = 6 }\nadd_timed_idea = { idea = ac_pol_attention days = 90 }\nset_country_flag = { flag = ac_pol_recovery_cooldown days = 90 }\nac_pol_bounds = yes'))
     for form,(title,cost,modifier,motifs) in FORM_PROGRAMMES.items():
-        effect('ac_pol_form_'+form+'_programme',guarded('ac_pol_active = yes has_country_flag = ac_pol_form_'+form+' political_power >= 25 check_variable = { ac_pol_capacity >= '+str(cost)+' } NOT = { has_country_flag = ac_pol_form_cooldown }',
+        effect('ac_pol_form_'+form+'_programme',guarded('ac_pol_active = yes has_country_flag = ac_pol_form_'+form+' NOT = { has_political_power < 25 } check_variable = { var = ac_pol_capacity value = '+str(cost)+' compare = greater_than_or_equals } NOT = { has_country_flag = ac_pol_form_cooldown }',
             'add_political_power = -25\nset_temp_variable = { ac_pol_capacity_delta = -'+str(cost)+' }\nac_pol_change_capacity = yes\nadd_timed_idea = { idea = ac_pol_form_'+form+' days = 180 }\nset_country_flag = { flag = ac_pol_form_cooldown days = 180 }'))
     handoff='ac_pol_active = yes ac_pol_uses_regional_tree = yes has_focus_tree = generic_focus ac_pol_legacy_idle = yes'
     effect('ac_pol_enter_regional',guarded(handoff,'load_focus_tree = { tree = ac_regional_foundation keep_completed = yes }\nset_country_flag = ac_pol_regional_handoff'))
@@ -198,14 +198,14 @@ def decisions_and_tree(profiles):
             'ac_pol_can_adopt = yes NOT = { has_country_flag = ac_pol_policy_'+name+' }','ac_pol_adopt_'+name+' = yes')
     for form,(title,cost,modifier,motifs) in FORM_PROGRAMMES.items():
         decision('ac_pol_form_'+form+'_decision',title,f'Pay 25 political power and {cost} capacity to fund the listed institutional service allocation for 180 days. Its operating benefit and opportunity cost are shown in the national spirit. All six administrative delivery models share a 180-day service cooldown.',
-            'ac_pol_active = yes has_country_flag = ac_pol_form_'+form+' political_power >= 25 check_variable = { ac_pol_capacity >= '+str(cost)+' } NOT = { has_country_flag = ac_pol_form_cooldown }',
+            'ac_pol_active = yes has_country_flag = ac_pol_form_'+form+' NOT = { has_political_power < 25 } check_variable = { var = ac_pol_capacity value = '+str(cost)+' compare = greater_than_or_equals } NOT = { has_country_flag = ac_pol_form_cooldown }',
             'ac_pol_form_'+form+'_programme = yes','ac_pol_active = yes has_country_flag = ac_pol_form_'+form)
     for name,title,gain in [('audit','Audit Administrative Duties',12),('records','Reconcile Public Records',8),('maintenance','Coordinate Maintenance Staff',6),('relief','Exercise Domestic Relief',8),('training','Run a Replacement Staff Exercise',4),('external','Review Technical Contact Duties',6)]:
         condition='ac_pol_can_work = yes'+(' has_country_flag = ac_pol_'+name+'_unlocked' if name!='audit' else '')
         extras={'audit':'','records':' Also gain 1% stability.','maintenance':' Also gain 2 army experience.','relief':' Also gain 1% stability.','training':' Also gain 4 army experience.','external':' Also gain 2 air experience.'}[name]
         decision('ac_pol_work_'+name+'_decision',title,f'Pay 25 political power and reserve civilian construction attention for 90 days. Gain {gain} capacity.'+extras+' All normal domestic programmes share the 90-day cooldown; this is continuing work, not a repeated historical milestone.',condition,'ac_pol_work_'+name+' = yes')
     decision('ac_pol_emergency_review_decision','Restore a Limited Service Office','When capacity is below 15, pay 10 political power to recover 6 capacity and reserve construction attention for 90 days. The separate 90-day recovery cooldown and small gain prevent automatic mandate renewal.',
-        'ac_pol_active = yes check_variable = { ac_pol_capacity < 15 } political_power >= 10 NOT = { has_country_flag = ac_pol_recovery_cooldown }','ac_pol_emergency_review = yes')
+        'ac_pol_active = yes check_variable = { ac_pol_capacity < 15 } NOT = { has_political_power < 10 } NOT = { has_country_flag = ac_pol_recovery_cooldown }','ac_pol_emergency_review = yes')
     decision('ac_pol_suspend_decision','Suspend the Current Mandate','End the current framework mandate and its positive effects. Its exact fiscal commitment is removed through the fiscal owner when available. Paid costs remain. Audits and limited recovery work stay useful.',
         'ac_pol_active = yes OR = { has_country_flag = ac_pol_policy_civic has_country_flag = ac_pol_policy_military has_country_flag = ac_pol_policy_district }','ac_pol_suspend_policy = yes',weight=0)
     decision('ac_pol_enter_regional_decision','Adopt the Regional Foundation Programme','Replace only the old generic tree when its normal or continuous focus is idle. Keep completed focuses. This grants no starting equipment, factories, capacity bonus or historical preparation rewards.',

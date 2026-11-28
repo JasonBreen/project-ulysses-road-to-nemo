@@ -36,6 +36,7 @@ These were verified and left for the owner. Items 8–9 are now marked done afte
 2. **Silence vanilla content**
    - Empty-override the Earth-country focus, event, decision, scripted-effect and MIO files that error against the Strangereal setup (~3,300 log lines).
    - Keep generic files that 1.19 systems rely on.
+   - `common/on_actions` done (static, 28 November 2026): all seventeen vanilla files are overridden, blank or trimmed to general mechanics. See the crash-fix notes in [PORT_1_19.md](PORT_1_19.md). Focus, event and decision folders were already replaced; scripted effects, ideas and MIO files are still open.
 3. **Strangereal special projects — done (static).** The vanilla WWII projects and scientist traits are replaced by `ac_sp_excalibur`, `ac_sp_v2`, `ac_sp_stonehenge`, `ac_sp_arkbird`, `ac_sp_megalith` and `ac_sp_rhongomyniad`, with `ac_superweapons` no-DLC fallback decisions. See the Track C section of [USEAN_CONTINENTAL_WAR.md](USEAN_CONTINENTAL_WAR.md). Native reachability is unverified.
 4. **Block/override vanilla AI templates and default.txt, fix doctrine keys.** Static work done (2026-11-05). Native confirm is still required. Static checks are not native acceptance. No HOI4 launch in this pass, and the mod still does not ship `common/doctrines`.
    - `descriptor.mod` `replace_path`s `common/ai_strategy`, `common/ai_templates`, and `common/ai_equipment`. Vanilla grand doctrines still load.

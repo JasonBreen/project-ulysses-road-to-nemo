@@ -1,0 +1,172 @@
+# Project Ulysses override of the vanilla 1.19.5 file of the same name.
+#
+# The vanilla file is 1,606 lines of La Resistance content. Most of it is the
+# Spanish Civil War, France, Portugal and Earth achievements, with an on_startup
+# block for those countries, and its operative handlers fire lar_operative_event
+# events that replace_path="events" already removed.
+#
+# Only the general espionage mechanics are kept below, copied from the vanilla
+# file without the event calls and Earth conditions: what happens to a spotted,
+# captured or detected operative, the traits gained from operations, and the
+# weekly AI operation update. The archive's own pre-1.19 override of this file
+# stays quarantined in inventory/inherited-legacy.
+#
+# Checked by tools/Test-VanillaStartupHazards.py.
+on_actions = {
+
+	# called when an operative performing an offensive mission in a country
+	# has been spotted
+	# SCOPE  the operative
+	# ROOT   the country the operative was performing its mission in
+	# FROM   the country the operative is operating for
+	on_operative_on_mission_spotted = {
+		effect = {
+			set_temp_variable = {
+				var = capture_chance
+				value = 40
+			}
+			set_temp_variable = {
+				var = kill_chance
+				value = 5
+			}
+			set_temp_variable = {
+				var = hiding_chance
+				value = 55
+			}
+			# nullify kill chance for some missions
+			if = {
+				limit = {
+					OR = {
+						operative_leader_mission = control_trade
+						operative_leader_mission = diplomatic_pressure
+					}
+				}
+				set_temp_variable = {
+					var = kill_chance
+					value = 0
+				}
+				# redistribute to hiding
+				add_to_temp_variable = {
+					var = hiding_chance
+					value = 5
+				}
+			}
+			random_list = {
+				temp_var:capture_chance = {
+					capture_operative = {
+						captured_by = ROOT
+					}
+				}
+				temp_var:kill_chance = {
+					kill_operative = {
+						killed_by = ROOT
+					}
+				}
+				temp_var:hiding_chance = {
+					force_operative_leader_into_hiding = 28
+				}
+			}
+		}
+	}
+
+	# SCOPE  the operative
+	# ROOT   the country the operative was performing its mission in
+	# FROM   the country the operative is operating for
+	on_operative_captured = {
+		effect = {
+			random_list = {
+				90 = { #regular
+				}
+				10 = { #operative turned
+					modifier = {
+						has_trait = operative_tough
+						factor = 0 #tough operatives never get turned
+					}
+					modifier = {
+						has_trait = operative_double_agent
+						factor = 0
+					}
+					turn_operative = { turned_by = ROOT }
+					# ensure the operative has the nationality of the country he is coming from
+					add_nationality = FROM
+				}
+			}
+		}
+	}
+
+	# SCOPE_UNIT_LEADER [
+	#	ROOT, FROM
+	#	FROM.FROM : SCOPE_STATE ( will only be set if the operation has a specific selection_target )
+	# ]
+	on_operative_detected_during_operation = {
+		effect = {
+			random_list = {
+				45 = {
+					force_operative_leader_into_hiding = 45
+				}
+				25 = {
+					capture_operative = {
+						captured_by = FROM
+					}
+				}
+				25 = {
+					harm_operative_leader = 90
+				}
+				5 = {
+					kill_operative = {
+						killed_by = FROM
+					}
+				}
+			}
+		}
+	}
+
+	# THIS: the operation
+	# ROOT: the initiating country
+	# FROM: the target country
+	on_operation_completed = {
+		effect = {
+			if = {
+				limit = {
+					ROOT = { has_country_flag = just_freed_operative_flag }
+				}
+				every_operative = {
+					if = {
+						limit = {
+							NOT = { has_trait = operative_escape_artist }
+						}
+						random_list = {
+							15 = { add_unit_leader_trait = operative_escape_artist }
+							85 = {}
+						}
+					}
+				}
+				ROOT = { clr_country_flag = just_freed_operative_flag }
+			}
+			every_operative = { #add target nationality if linguist
+				if = {
+					limit = {
+						has_trait = operative_linguist
+						NOT = { has_nationality = FROM }
+					}
+					random_list = {
+						20 = { add_nationality = FROM }
+						80 = {}
+					}
+				}
+			}
+		}
+	}
+
+	on_weekly = {
+		effect = {
+			if = {
+				limit = {
+					has_intelligence_agency = yes
+					is_ai = yes
+				}
+				update_operation_ai = yes
+			}
+		}
+	}
+}

@@ -10,6 +10,12 @@ N006 reproduced another first-day crash when automatic vanilla events queried
 Earth-only states (including SEA_japan_news_events.03's state995). The authored
 event collection must replace the vanilla directory, rather than merge with it.
 
+The same holds for the rest of the folder. The vanilla ``00_on_actions.txt``
+builds the Kiel and Panama canals on Earth state and province numbers in
+``on_startup``, and the DLC files set up Earth countries. Every vanilla file is
+therefore overridden: blank where it is Earth-only, trimmed to the general
+mechanics where it also carries them.
+
 The mod-side check always runs. The scan of the installed game's files runs
 only with ``--reference-game-root`` (or ``ULYSSES_GAME_ROOT``) and reads that
 folder without changing it. These are offline checks, not the HOI4 engine.
@@ -25,8 +31,20 @@ ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / "mod/2985041246"
 GAME = None
 
-# Vanilla on_actions the mod blanks because they are Earth-only and touch provinces.
-BLANKED = ("14_sea_on_actions.txt",)
+# Vanilla on_actions the mod blanks because they are Earth-only.
+BLANKED = (
+    "10_toa_on_actions.txt",
+    "12_wuw_on_actions.txt",
+    "13_goe_on_actions.txt",
+    "14_sea_on_actions.txt",
+    "15_mun_on_actions.txt",
+    "16_taog_on_actions.txt",
+)
+# Vanilla on_actions the mod cuts down to general mechanics (commander wounds,
+# doctrine effects, operative handling). They must stay free of startup setup,
+# event calls, country tags and numbered states.
+TRIMMED = ("00_on_actions.txt", "05_lar_on_actions.txt")
+DESCRIPTORS = ("descriptor.mod", "ProjectUlysses.mod", "../2985041246.mod")
 PROVINCE_CONTEXT = re.compile(
     r"province\s*=\s*\{[^}]*\}|province\s*=\s*\d+|provinces\s*=\s*\{[^}]*\}|(?:prioritize_)?location\s*=\s*\d+"
 )
@@ -57,12 +75,38 @@ def hazards(path, limit):
     return found
 
 
+def numbered_scopes(text):
+    """Blocks keyed by a bare number, other than random_list weights: state scopes."""
+    found, stack = [], []
+    for key, brace in re.findall(r"([A-Za-z_0-9:.@]+)\s*=\s*\{|([{}])", text):
+        if brace == "}":
+            if stack:
+                stack.pop()
+            continue
+        if key.isdigit() and (not stack or stack[-1] != "random_list"):
+            found.append(key)
+        stack.append(key if not brace else "")
+    return found
+
+
 class ModOverrides(unittest.TestCase):
     def test_authored_events_replace_earth_event_directory_in_every_descriptor(self):
         for path in (MOD / 'descriptor.mod', MOD / 'ProjectUlysses.mod',
                      MOD.parent / (MOD.name + '.mod')):
             with self.subTest(descriptor=path.name):
                 self.assertRegex(uncommented(path), r'(?m)^replace_path\s*=\s*"events"\s*$')
+
+    def test_every_descriptor_replaces_the_same_folders(self):
+        # The launcher may read any of the three. A folder replaced in only one
+        # of them merges vanilla content back in under the others.
+        paths = {name: sorted(re.findall(r'(?m)^replace_path\s*=\s*"([^"]+)"\s*$', uncommented(MOD / name)))
+                 for name in DESCRIPTORS}
+        first = paths[DESCRIPTORS[0]]
+        self.assertIn("common/ai_templates", first)
+        self.assertIn("common/ai_equipment", first)
+        for name in DESCRIPTORS[1:]:
+            with self.subTest(descriptor=name):
+                self.assertEqual(first, paths[name])
 
     def test_mod_event_calls_do_not_depend_on_removed_vanilla_definitions(self):
         # Consume quoted strings/comments before looking for syntax. Descriptions
@@ -89,6 +133,29 @@ class ModOverrides(unittest.TestCase):
                 self.assertTrue(path.exists(), name + " must override the vanilla file")
                 self.assertEqual("on_actions={}", re.sub(r"\s+", "", uncommented(path)))
 
+    def test_trimmed_files_keep_only_general_mechanics(self):
+        for name in TRIMMED:
+            with self.subTest(name=name):
+                path = MOD / "common/on_actions" / name
+                self.assertTrue(path.exists(), name + " must override the vanilla file")
+                text = uncommented(path)
+                self.assertNotIn("on_startup", text)
+                self.assertNotRegex(text, r"_event\s*=")
+                self.assertEqual([], numbered_scopes(text))
+                self.assertEqual([], PROVINCE_CONTEXT.findall(text))
+                # ROOT, FROM, PREV, OWNER and the like are scopes, not tags. Any
+                # other three-letter capital word would be a country tag.
+                words = set(re.findall(r"\b[A-Z][A-Z0-9]{2}\b", text)) - {"NOT"}
+                self.assertEqual(set(), words)
+
+    def test_dynamic_civil_war_tags_have_definition_files(self):
+        # common/countries is replaced, so the installed D01-D75 files do not load.
+        targets = set(re.findall(r'(?m)^\s*D\d\d\s*=\s*"countries/([^"]+)"',
+                                 uncommented(MOD / "common/country_tags/zz_dynamic_countries.txt")))
+        self.assertTrue(targets)
+        missing = sorted(name for name in targets if not (MOD / "common/countries" / name).exists())
+        self.assertEqual([], missing)
+
     def test_province_limit_is_read_from_the_mod_map(self):
         self.assertEqual(11351, highest_province(MOD))
 
@@ -113,9 +180,15 @@ class InstalledGame(unittest.TestCase):
                 problems[path.name] = found
         self.assertEqual({}, problems, "override these vanilla files in mod/2985041246/common/on_actions")
 
+    def test_every_vanilla_on_actions_file_is_overridden(self):
+        # A game patch can add a file; it would load in full until it is reviewed.
+        loose = sorted(path.name for path in self.folder.glob("*.txt")
+                       if not (MOD / "common/on_actions" / path.name).exists())
+        self.assertEqual([], loose, "review these and add an override in mod/2985041246/common/on_actions")
+
     def test_blanked_files_still_exist_in_the_game(self):
-        # A blank override for a file the game no longer ships is dead weight.
-        for name in BLANKED:
+        # An override for a file the game no longer ships is dead weight.
+        for name in BLANKED + TRIMMED:
             self.assertTrue((self.folder / name).exists(), name)
 
 

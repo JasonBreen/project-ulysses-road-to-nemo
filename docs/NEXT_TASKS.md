@@ -113,6 +113,15 @@ A static cross-reference audit of events, focuses, flags, ideas, decisions, spri
 - **Law flags.** `eco_laws_unlocked_2` to `_4` and `man_laws_unlocked_3` to `_5` are never set, so those laws open only through their `has_war = yes` alternative.
 - **Placeholder event pictures.** 43 events use `picture = placeholder` and 11 use `picture = xxx`.
 
+### Presentation review, 28 November 2026 (static)
+
+Checked against the first-playable bar that no start country shows broken or vanilla art. HOI4 was not launched.
+
+- **Ustio focus icons, fixed.** Twelve mounted focuses in `UST_shared.txt` (`UST_issue_of_security` through `UST_focus_assets_on_revitalisation`) had `icon = xxx`, which names no sprite. They now use `GFX_goal_UST_freedom_in_our_hearts`, the icon the archive already reuses on 65 other focuses of that tree. `tools/world_foundation/country_registry.json` changes by input digest only.
+- **Placeholder names that already resolve inside the mod, left as they are.** `icon = placeholder` and `icon = xxx` on decisions resolve to `GFX_decision_placeholder` / `GFX_decision_xxx` in `interface/decisions.gfx`. Missing leader and advisor portraits fall to `GFX_portrait_unknown`, `GFX_leader_unknown` and `GFX_idea_unknown`, which `interface/zz_ac_visual_scrub.gfx` binds to labelled mod placeholders. The 54 event pictures above fall to the scoped event-window defaults described in [EVENT_DEFAULTS_STYLE.md](EVENT_DEFAULTS_STYLE.md). All of these still need art; none shows engine art by this static reading.
+- **Bookmark-featured focuses with an empty reward are hubs, not dead ends.** `UST_army_debate`, `sap_our_place_in_the_world` and `GEB_1992_elections` are prerequisites for the branches below them (`GEB_1992_elections` is also completed by `events/Gebet.txt`), and `ose_1992_elections` is mounted on the second Osean tree in `OSE.txt`. No change.
+- **Bookmarks, not changed.** The duplicate "The Ring Of Time" entry is the archive's own layout: baseline `c452cf3f` already shipped `the_gathering_storm.txt` as a second default bookmark with no countries. The scenario screen geometry (`tools/frontend_briefing/responsive.py`), `Test-AneaPresentation.py` and `Test-ResponsiveFrontend.py` are all built around two entries. Collapsing them remains an owner decision (item 6 above).
+
 Checked and left alone because they are intended: `ac_release_AWW_network_done` and `ac_release_SER_network_done` (those footprints have no missing rail edges), the generated `*_snc_*_request` effects (inlined by their protocol and renew effects), mission `BLK_excalibur_fire_during_aa` (activated directly by its decision), and the `*_AI_*_HISTORICAL` plan flags (the game-rule alternative covers them).
 
 ## Native-syntax repair (static, 2026-11-15)

@@ -109,13 +109,13 @@ without changing them. Region files keep their names.
 
 | Rule | Regions | Result |
 |---|---:|---|
-| Largest contained state (most provinces, ties to the lowest state id) | 114 | The state's existing effective caption |
+| Largest contained state (most provinces, ties to the lowest state id) | 113 | The state's existing effective caption |
 | No state in the region | 91 | "Sea Zone N", N being the region id |
 | Inherited descriptive file name | 1 | Region 123 keeps "Southern Wellow Sea" from `123-Southern Wellow Sea.txt` |
 | Owner fallback | 4 | Regions 148, 222, 308, 310: "Wellow Region 148", "Nihon Region 222", "Yuktobania Region 308", "Yuktobania Region 310" |
-| Catch-all | 1 | Region 1 is "Region 1" |
+| Neutral label | 2 | Region 1 is "Region 1" and region 189 is "Region 189" |
 
-Two departures from the plain "largest state" rule, both recorded in
+Three departures from the plain "largest state" rule, all recorded in
 `region_rules.json`:
 
 - **Real-Earth state captions are not copied.** Fifteen inherited state
@@ -132,8 +132,23 @@ Two departures from the plain "largest state" rule, both recorded in
   states of Emmeria, Estovakia and Nordennavic. No single state describes it
   and no continental name is asserted.
 
-Region 189 contains only state 171 and so reads "Antarctica", the state's
-existing caption. This is not a geography decision.
+- **Region 189** contains only state 171, the protected placeholder owned by
+  PLH. Its caption is the neutral "Region 189"; the state's inherited
+  "Antarctica" caption is not carried into a region name while state 171 is
+  unresolved.
+
+**Owner approval and its limits.** `AGENTS.md` and `docs/NEXT_TASKS.md`
+reserve state 171 and the `XXX` strategic regions for an approved,
+source-backed decision. On 28 November 2026 the owner approved the
+first-playable plan, which includes this item: "Generate display names from
+the largest contained state's existing name; the `XXX` file names and region
+geometry stay untouched." That approval covers display captions only. Each
+caption repeats a state name the mod already shows inside that region, so no
+place is named that was not already named on the map. The region files, their
+`XXX` file names, ids, provinces, weather, state 171 and its ownership are
+unchanged, and the captions remain provisional gameplay text that a later
+geography decision replaces. Where a region has no usable state name the
+caption is a neutral number, not a place name.
 
 ## Text gaps
 

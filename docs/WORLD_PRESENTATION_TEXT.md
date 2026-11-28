@@ -208,7 +208,7 @@ real text from the owner.
 12. **`SE_belkanukes`.** Title and body are a plain statement. The other four
     superevents carry a quotation with an attribution; writing one would be a
     lore claim.
-13. **Focuses with no effect.** Fourteen Ustio focuses and four AWWNB focuses
+13. **Focuses with no effect.** Fifteen Ustio focuses and four AWWNB focuses
     have an empty `completion_reward`; their description says so
     ("No direct effect..."): `UST_tools_to_win`, `UST_break_armored_fist`,
     `UST_hole_in_the_wall`, `UST_deal_with_fato`, `UST_pax_oseana`,

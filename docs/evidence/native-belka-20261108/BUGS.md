@@ -338,3 +338,18 @@ repair. None is a native retest, and none changes the native status above.
   should show none of these rejections in `error.log`. Then open an
   institution decision, a FATO or South Belka decision and a superpower
   programme to confirm that cost, availability and tooltip read correctly.
+
+## Static follow-up, 28 November 2026
+
+Offline work on `claude/first-playable-energy-oil`. HOI4 was not launched, and
+nothing below changes the native status recorded above.
+
+- **O001, owner decision taken, repair applied, native check pending.** The
+  owner chose to let oil stand in for coal rather than place coal on the map or
+  switch the energy cost off. `common/defines/ac_energy_defines.lua` sets
+  `NDefines.NGame.ENERGY_RESOURCE = "oil"`; no other energy define changes.
+  `tools/Test-NativeCompatibilityContracts.py` fails if the named resource is
+  on no state or if a start country other than the PLH placeholder has none.
+  To confirm in game: the energy tooltip for a small, a middling and a large
+  country, that fuel income is unchanged, and that the coal row in the trade
+  screen is merely empty.

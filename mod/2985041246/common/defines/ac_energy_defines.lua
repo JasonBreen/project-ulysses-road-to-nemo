@@ -1,0 +1,12 @@
+-- HOI4 1.19 powers factories from one map resource. The engine default is
+-- "coal", which the Strangereal map does not have: no state lists it, so every
+-- country started in an energy deficit and nobody could export any (native
+-- observation O001, 8 November 2026).
+--
+-- Owner decision, 28 November 2026: oil stands in for coal. Oil is already on
+-- the map, so no resource geography is added. The conversion rate, base output
+-- and per-factory cost stay at the engine values; with them no 1991 start
+-- country is short of energy. Provisional gameplay, not setting history.
+--
+-- Kept apart from ac_defines.lua, whose bytes are pinned by the source receipts.
+NDefines.NGame.ENERGY_RESOURCE = "oil"

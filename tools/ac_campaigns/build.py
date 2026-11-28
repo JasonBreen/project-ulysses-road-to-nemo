@@ -91,7 +91,7 @@ def compile_content():
     participant = 'OR = { '+' '.join('AND = { tag = '+n.tag+' original_tag = '+n.tag+' }' for n in NATIONS)+' }'
     triggers[P+'_participant'] = participant
     triggers[P+'_eligible'] = f'{P}_participant = yes OR = {{ has_capitulated = no tag = SNS }} any_owned_state = {{ always = yes }}'
-    triggers[P+'_can_pay'] = f'{P}_eligible = yes political_power >= 25 ac_pol_active = yes check_variable = {{ ac_pol_capacity >= 2 }} OR = {{ ac_econ_enabled = no AND = {{ ac_econ_ready = yes ac_econ_can_pay_programme = yes }} }}'
+    triggers[P+'_can_pay'] = f'{P}_eligible = yes NOT = {{ has_political_power < 25 }} ac_pol_active = yes check_variable = {{ var = ac_pol_capacity value = 2 compare = greater_than_or_equals }} OR = {{ ac_econ_enabled = no AND = {{ ac_econ_ready = yes ac_econ_can_pay_programme = yes }} }}'
     effects[P+'_pay'] = f'clr_country_flag = {P}_paid\n'+guard(P+'_can_pay = yes',
         guard('ac_econ_enabled = no',f'set_country_flag = {P}_paid')+
         block('else', 'ac_econ_pay_programme = yes\n'+guard('OR = { ac_macro_ready = no has_country_flag = ac_macro_transaction_succeeded }',f'set_country_flag = {P}_paid'))+

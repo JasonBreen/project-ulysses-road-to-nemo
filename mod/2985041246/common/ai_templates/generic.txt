@@ -1,10 +1,12 @@
 # Fallback division targets for tags without a bespoke template.
 # Provisional gameplay for the 1991 start. Uses infantry, motorized and
 # mechanized battalions already fielded by the mod. Not a lore claim.
-# Country service templates use a higher upgrade_prio and win where both apply.
+# Tags with their own service template for a role are blocked from the fallback
+# for that role, as the installed ai_templates documentation requires. An empty
+# available_for block is malformed in 1.19 and voided these entries.
 
 ac_generic_infantry = {
-	available_for = {}
+	blocked_for = { BLK EMM EVA FAT OSE PLH SAP }
 	role = infantry
 	upgrade_prio = { factor = 2 }
 	ac_generic_infantry_target = {
@@ -22,7 +24,7 @@ ac_generic_infantry = {
 }
 
 ac_generic_mechanized = {
-	available_for = {}
+	blocked_for = { BLK EMM EVA FAT OSE SAP }
 	role = mechanized
 	upgrade_prio = { factor = 2 }
 	ac_generic_mechanized_target = {
@@ -41,7 +43,7 @@ ac_generic_mechanized = {
 }
 
 ac_generic_motorized = {
-	available_for = {}
+	blocked_for = { BLK EMM EVA FAT }
 	role = motorized
 	upgrade_prio = { factor = 2 }
 	ac_generic_motorized_target = {

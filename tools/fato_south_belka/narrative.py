@@ -80,7 +80,7 @@ def build_narrative():
                 'Original national scene choice. A 180-day policy interval with a stated countervailing burden; no historical preparation, stock, territory or force grant.',mods)
             # The full first option is costed; the modest alternative keeps a
             # low-cash country able to conclude the scene without a fiscal fee.
-            condition=answer+(' ac_fsb_can_fund = yes political_power >= 15 check_variable = { ac_pol_capacity >= 2 }' if index==0 else ' political_power >= 5 check_variable = { ac_pol_capacity >= 1 }')
+            condition=answer+(' ac_fsb_can_fund = yes NOT = { has_political_power < 15 } check_variable = { var = ac_pol_capacity value = 2 compare = greater_than_or_equals }' if index==0 else ' NOT = { has_political_power < 5 } check_variable = { var = ac_pol_capacity value = 1 compare = greater_than_or_equals }')
             body='clr_country_flag = '+pending+'\nclr_country_flag = '+window+'\nset_country_flag = '+seen+'\nset_country_flag = '+stem+'_'+letter+'_chosen\nadd_political_power = '+('-15' if index==0 else '-5')+'\n'+capacity(-2 if index==0 else -1)+'add_timed_idea = { idea = '+spirit+' days = 180 }\n'
             # These choices additionally affect a concrete ongoing permission.
             if number==4:body+='set_country_flag = '+('ac_fsb_offer_refused' if index==0 else 'ac_fsb_small_warrant')+'\n'

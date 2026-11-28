@@ -158,8 +158,12 @@ def main() -> int:
     require("belka_dlp_war.102" in continuation, "annexation guard is not documented at the conventional victory handoff")
     require("target = UST" in legacy_ustio, "Ustio opinion target must use the uppercase country tag")
     require("target = ust" not in legacy_ustio, "lowercase Ustio country tag remains")
-    require("id = cv_nav_bomber" in default_ai, "default AI uses the obsolete air_cv_naval_bomber identifier")
+    # The installed unit_ratio id is cv_naval_bomber (common/ai_strategy/default.txt and ENG.txt).
+    # cv_nav_bomber is the sub-unit name in common/units/air.txt; as a unit_ratio id the
+    # 8 November native log reported it as a malformed token.
+    require("id = cv_naval_bomber" in default_ai, "default AI lacks the installed cv_naval_bomber unit_ratio identifier")
     require("id = air_cv_naval_bomber" not in default_ai, "obsolete air_cv_naval_bomber identifier remains")
+    require("id = cv_nav_bomber" not in default_ai, "sub-unit name cv_nav_bomber is used as a unit_ratio identifier")
 
     handoff = event_block(ustio, "ac_ustio.1")
     require(handoff, "Ustio continuation event is missing")

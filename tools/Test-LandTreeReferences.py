@@ -4,8 +4,9 @@ A land technology identifier is one defined by the installed game's
 ``common/technologies/infantry.txt``, ``armor.txt`` or ``artillery.txt``, or by
 the three quarantined archive files of the same names in
 ``inventory/inherited-legacy/common/technologies``. Those two sets are the
-vanilla tree that loads today and the original mod's 1973-2004 tree that will
-replace it. An identifier in neither set is outside this check.
+vanilla tree that loaded until the mod shipped its own three files, and the
+original mod's 1973-2004 tree that ``tools/land_program/build_era1991.py`` now
+generates in their place. An identifier in neither set is outside this check.
 
 A reference is one of these script positions, not a bare word:
 ``set_technology = { ID = 1 }``, ``has_tech = ID``, ``can_research = ID``,
@@ -19,8 +20,16 @@ A reference resolves when the identifier is defined by a mod technology file,
 or by one of the three installed files while the mod does not shadow it. The
 mod-side check reads every ``*.txt`` under the mod's ``common``, ``events``
 and ``history``, and the foundations in ``tools/land_program/land_content.py``.
-It takes the installed identifiers from
+It takes the installed identifiers from the frozen capture
 ``tools/land_program/era1991_baseline.json`` and always runs.
+
+The restored tree has further checks here, all offline: the mod ships a file
+for every installed technology file, so none of them loads; visible archive
+nodes are dated 1973 to 2005; every link between technologies names a defined
+technology; the hidden anchors are in no folder and cannot be researched; the
+three nodes that moved out of ``ac_native_compatibility.txt`` are defined once;
+every folder root has its gridbox in the research screen; and no contract
+still cites an installed technology file that the mod ships.
 
 With ``--reference-game-root`` (or ``ULYSSES_GAME_ROOT``) the installed files
 are read as well, without changing them: the recorded identifiers must match
@@ -37,6 +46,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -45,6 +55,7 @@ MOD = ROOT / 'mod/2985041246'
 GAME = None
 sys.path.insert(0, str(ROOT / 'tools/land_program'))
 import era1991_baseline as baseline
+import era1991_content
 import land_content
 
 TECH_DIR = baseline.TECH_DIR
@@ -156,6 +167,7 @@ class Repository(unittest.TestCase):
         cls.land = land_ids(cls.installed)
         cls.defined = effective_definitions(MOD, cls.installed)
         cls.found = baseline.script_references(baseline.mod_scripts(MOD), MOD, cls.land)
+        cls.bodies = {path.name: dict(baseline.technology_bodies(path)) for path in sorted((MOD / TECH_DIR).glob('*.txt'))}
 
     def test_archive_tree_is_the_expected_three_files(self):
         archive = archive_ids()
@@ -164,15 +176,142 @@ class Repository(unittest.TestCase):
         every = [ident for name in LAND_FILES for ident in archive[name]]
         self.assertEqual(len(every), len(set(every)), 'an archive identifier is defined twice')
 
-    def test_baseline_shadowing_matches_the_mod(self):
-        files = json.loads(baseline.read(baseline.BASELINE))['installed']['land_files']
-        for name in LAND_FILES:
+    def test_mod_ships_every_installed_technology_file(self):
+        # The installed names come from the contract that records every loose installed
+        # technology file, and from the capture; the installed run below reads the folder.
+        contract = json.loads(baseline.read(baseline.RESEARCH_CONTRACT))['fallback_files']
+        names = {Path(relative).name for relative in contract} | set(LAND_FILES)
+        self.assertEqual(13, len(names))
+        self.assertEqual([], sorted(name for name in names if not (MOD / TECH_DIR / name).exists()))
+
+    def test_every_archive_technology_is_generated_in_its_file(self):
+        for name, idents in archive_ids().items():
             with self.subTest(file=name):
-                self.assertEqual((MOD / TECH_DIR / name).exists(), files[name]['shadowed_by_mod'])
+                self.assertEqual([], sorted(set(idents) - set(self.bodies[name])))
+
+    def test_visible_archive_nodes_are_dated_1973_to_2005(self):
+        archive = {ident for idents in archive_ids().values() for ident in idents}
+        checked = 0
+        for name in LAND_FILES:
+            links = {ident: baseline.tree_links(body) for ident, body in self.bodies[name].items()}
+            visible = {ident for ident, row in links.items() if row['folders']}
+            visible |= {child for ident in list(visible) for child in links[ident]['sub_technologies']}
+            for ident in sorted(visible & archive):
+                with self.subTest(technology=ident):
+                    year = baseline.get(self.bodies[name][ident], 'start_year')
+                    self.assertIsNotNone(year, 'no start_year')
+                    self.assertTrue(1973 <= int(year) <= 2005, year)
+                    checked += 1
+        self.assertEqual(101, checked)
+
+    def test_dependency_graph_is_closed(self):
+        # Every link out of the three generated files must name a defined technology, and so
+        # must every link from another mod technology file to a land identifier. Links
+        # between non-land technologies in other files are outside this check.
+        defined = {ident for bodies in self.bodies.values() for ident in bodies}
+        missing = {}
+        for name, bodies in self.bodies.items():
+            for ident, body in bodies.items():
+                links = baseline.tree_links(body)
+                named = set(links['leads_to'] + links['sub_technologies'] + baseline.listed(body, 'dependencies')
+                            + baseline.listed(body, 'xor'))
+                gone = sorted(target for target in named - defined if name in LAND_FILES or target in self.land)
+                if gone:
+                    missing['%s: %s' % (name, ident)] = gone
+        self.assertEqual({}, missing, 'technologies link to undefined technologies')
+
+    def test_hidden_anchors_are_hidden_and_never_researchable(self):
+        anchors = era1991_content.ANCHORS
+        self.assertEqual((8, 11), (len(anchors['granted']), len(anchors['named'])))
+        archive = {ident for idents in archive_ids().values() for ident in idents}
+        for kind in ('granted', 'named'):
+            for ident in anchors[kind]:
+                with self.subTest(anchor=ident):
+                    homes = [name for name, bodies in self.bodies.items() if ident in bodies]
+                    self.assertEqual(1, len(homes), homes)
+                    self.assertIn(homes[0], LAND_FILES)
+                    self.assertNotIn(ident, archive)
+                    body = self.bodies[homes[0]][ident]
+                    self.assertEqual([], baseline.tree_links(body)['folders'])
+                    self.assertEqual('no', baseline.get(baseline.get(body, 'allow', []), 'always'))
+                    enabled = [token for part in baseline.SECTIONS for token in baseline.listed(body, part)]
+                    if kind == 'named':
+                        self.assertEqual([], enabled, 'a named anchor must enable nothing')
+
+    def test_moved_nodes_are_defined_once_at_their_archive_place(self):
+        for ident, name in (('ifv1', 'armor.txt'), ('imv1', 'armor.txt'), ('infantry_manpats', 'infantry.txt')):
+            with self.subTest(technology=ident):
+                self.assertEqual([name], [home for home, bodies in self.bodies.items() if ident in bodies])
+        self.assertEqual({}, self.bodies['ac_native_compatibility.txt'])
+
+    def test_every_folder_root_has_its_gridbox_and_templates(self):
+        import build_era1991
+        definitions = {ident: baseline.tree_links(body) for bodies in self.bodies.values() for ident, body in bodies.items()}
+        boxes, shipped = build_era1991.grids(), build_era1991.templates()
+        problems = []
+        for folder in build_era1991.LAND_FOLDERS:
+            found = build_era1991.roots(definitions, folder)
+            self.assertTrue(found, folder)
+            problems += ['%s: %s has no %s_tree gridbox' % (folder, ident, ident)
+                         for ident in found if ident + '_tree' not in boxes.get(folder, [])]
+            problems += ['%s: no %s template' % (folder, name)
+                         for name in ('techtree_%s_item' % folder, 'techtree_%s_small_item' % folder) if name not in shipped]
+        self.assertEqual([], problems)
+
+    def test_no_contract_cites_an_installed_technology_file_the_mod_ships(self):
+        # A contract that still says reference/common/technologies/X for a file the mod ships
+        # describes a fallback that no longer loads. Two tools record an installed file on
+        # purpose, beside the mod's own; those citations are evidence, not fallbacks. One
+        # contract is left as captured: tools/world_starts/legacy_inputs.json pins the hash of
+        # tools/world_legacy/primary_contract.json as a component input, and the only way to
+        # move that pin is a legacy intake recapture, which also rebases three history
+        # receipts and their snapshot texts. Its own checks pass unchanged; its source list
+        # still names the three installed land files it was read against.
+        legacy = 'tools/world_legacy/primary_contract.json is pinned by tools/world_starts/legacy_inputs.json'
+        deliberate = {
+            ('tools/world_legacy/primary_contract.json', 'armor.txt'): legacy,
+            ('tools/world_legacy/primary_contract.json', 'artillery.txt'): legacy,
+            ('tools/world_legacy/primary_contract.json', 'infantry.txt'): legacy,
+            ('tools/land_program/primary_contract.json', 'support.txt'):
+                'tools/land_program/audit.py PRIMARY_NOTES records the installed file as a syntax reference',
+            ('tools/world_starts/foundation.json', 'NSB_armor.txt'):
+                'tools/world_starts/placement.py records the installed file beside the blanked mod file',
+            ('tools/world_starts/legacy_foundation.json', 'NSB_armor.txt'): 'copied from foundation.json',
+            ('tools/world_starts/sustainment.json', 'NSB_armor.txt'): 'copied from foundation.json',
+        }
+        stale, seen = [], set()
+        for path in sorted((ROOT / 'tools').rglob('*.json')):
+            relative = path.relative_to(ROOT).as_posix()
+            for name in set(re.findall(r'reference/common/technologies/([A-Za-z0-9_]+\.txt)', baseline.read(path))):
+                if (MOD / TECH_DIR / name).exists():
+                    seen.add((relative, name))
+                    if (relative, name) not in deliberate:
+                        stale.append('%s cites reference/common/technologies/%s' % (relative, name))
+        self.assertEqual([], stale)
+        self.assertEqual(set(deliberate), seen, 'a listed exception no longer exists; remove it')
+
+    def test_every_contract_that_reads_the_generated_files_has_a_refresh_receipt(self):
+        receipt = json.loads(baseline.read(ROOT / 'tools/land_program/era1991_contract_refresh.json'))
+        listed = set(receipt['contracts'])
+        self.assertEqual([], sorted(relative for relative in listed if not (ROOT / relative).exists()))
+        reading = set()
+        for path in sorted((ROOT / 'tools').rglob('*.json')):
+            relative = path.relative_to(ROOT).as_posix()
+            if relative.startswith('tools/land_program/era1991_'):
+                continue
+            if re.search(r'"mod/common/technologies/(?:infantry|armor|artillery)\.txt"', baseline.read(path)):
+                reading.add(relative)
+        self.assertTrue(reading)
+        self.assertEqual([], sorted(reading - listed), 'a contract records the generated land files without a receipt')
+        for relative, row in receipt['contracts'].items():
+            with self.subTest(contract=relative):
+                self.assertNotEqual(row['old_sha256'], row['new_sha256'])
+                self.assertTrue(row['tool'].startswith('python -B tools/') and row['changes'])
+        self.assertFalse(listed & set(receipt['left_as_captured']))
 
     def test_scan_sees_the_reference_positions_in_use(self):
         positions = {position for idents in self.found.values() for seen in idents.values() for position in seen}
-        self.assertLessEqual({'set_technology', 'has_tech', 'add_tech_bonus', 'dependencies'}, positions)
+        self.assertLessEqual({'set_technology', 'has_tech', 'add_tech_bonus', 'dependencies', 'leads_to_tech'}, positions)
         self.assertGreater(len([name for name in self.found if name.startswith('history/countries/')]), 50)
 
     def test_mod_script_references_resolve(self):
@@ -180,10 +319,14 @@ class Repository(unittest.TestCase):
         self.assertEqual({}, missing, report(missing))
 
     def test_land_programme_foundations_resolve(self):
-        # Every foundation must be defined, whether or not it is a land identifier.
+        # Every foundation must be defined, whether or not it is a land identifier, and a
+        # foundation must be researchable: a hidden anchor would close the bridge for good.
         defined = self.defined
         missing = {where: sorted(idents - defined) for where, idents in foundations().items() if idents - defined}
         self.assertEqual({}, missing, 'tools/land_program/land_content.py names undefined technologies')
+        anchors = set(era1991_content.ANCHORS['granted']) | set(era1991_content.ANCHORS['named'])
+        closed = {where: sorted(idents & anchors) for where, idents in foundations().items() if idents & anchors}
+        self.assertEqual({}, closed, 'a land programme foundation is a hidden anchor')
 
 
 class InstalledGame(unittest.TestCase):
@@ -200,13 +343,23 @@ class InstalledGame(unittest.TestCase):
         cls.loading = list(baseline.still_loading(cls.game, MOD))
         cls.found = baseline.script_references(cls.loading, cls.game, cls.land)
 
-    def test_recorded_identifiers_match_the_installed_files(self):
-        files = json.loads(baseline.read(baseline.BASELINE))['installed']['land_files']
+    def test_captured_identifiers_match_the_installed_files(self):
+        # The capture is frozen, so it can only be compared with the build it was read from.
+        # On another build this is skipped; the tests below still read that build and require
+        # every land technology its loaded scripts name to be defined.
+        captured = json.loads(baseline.read(baseline.BASELINE))['installed']
+        version = json.loads(baseline.read(self.game / 'launcher-settings.json'))['rawVersion']
+        if version != captured['version']:
+            self.skipTest('the installed game is %s; the capture was read from %s' % (version, captured['version']))
+        files = captured['land_files']
         for name in LAND_FILES:
             with self.subTest(file=name):
                 self.assertEqual(self.installed[name], files[name]['technology_ids'],
-                                 're-capture tools/land_program/era1991_baseline.json')
-                self.assertEqual(baseline.digest(self.game / TECH_DIR / name), files[name]['sha256'])
+                                 'the installed file changed since the capture; review the anchors')
+
+    def test_no_installed_technology_file_still_loads(self):
+        loose = sorted(path.name for path in (self.game / TECH_DIR).glob('*.txt') if not (MOD / TECH_DIR / path.name).exists())
+        self.assertEqual([], loose, 'ship a mod file of the same name, or the installed one loads in full')
 
     def test_named_folders_are_covered_by_the_loading_rule(self):
         # Each folder either still supplies files to the scan or is fully replaced or shadowed.
@@ -227,21 +380,18 @@ class InstalledGame(unittest.TestCase):
         self.assertEqual({}, missing, report(missing))
 
     def test_report_installed_references(self):
-        # Printed for the record; the anchors the restored tree will need come from this list.
+        # Printed for the record: what the loaded installed scripts name, and how it is defined.
         archive = {ident for ids in archive_ids().values() for ident in ids}
-        own = {TECH_DIR + '/' + name for name in LAND_FILES}
-        outside = {relative: idents for relative, idents in self.found.items() if relative not in own}
-        named = {ident for idents in outside.values() for ident in idents}
+        named = {ident for idents in self.found.values() for ident in idents}
         print('\nInstalled common scripts that still load: %d files; %d name a land technology.' % (
-            len(self.loading), len(outside)))
+            len(self.loading), len(self.found)))
         for folder in NAMED_FOLDERS:
             loading = [path for path in self.loading if path.is_relative_to(self.game / 'common' / folder)]
-            naming = [relative for relative in outside if relative.startswith('common/%s/' % folder)]
+            naming = [relative for relative in self.found if relative.startswith('common/%s/' % folder)]
             print('  common/%s: %d still load, %d name a land technology' % (folder, len(loading), len(naming)))
-        print('Land technologies they name that the archive tree does not define (%d):' % len(named - archive))
-        for ident in sorted(named - archive):
-            print('  %s: %s' % (ident, ', '.join(sorted(relative for relative, idents in outside.items() if ident in idents))))
-        self.assertTrue(outside)
+        print('They name %d archive technologies and %d hidden anchors: %s' % (
+            len(named & archive), len(named - archive), ', '.join(sorted(named - archive))))
+        self.assertTrue(self.found)
 
 
 if __name__ == '__main__':

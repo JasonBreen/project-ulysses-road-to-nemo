@@ -49,9 +49,17 @@ def main() -> int:
     ):
         assert technology in read(relative), (relative, technology)
 
-    compatibility = read("common/technologies/ac_native_compatibility.txt")
-    assert "start_year = 1991" in compatibility
-    assert not re.search(r"position\s*=\s*\{[^}]*y\s*=\s*1991", compatibility)
+    # ifv1, imv1 and infantry_manpats moved from ac_native_compatibility.txt to their archive
+    # places in the generated land tree (tools/land_program/build_era1991.py). They keep the
+    # port's 1991 research year, and a folder position is still a grid row, never a year.
+    assert "start_year" not in read("common/technologies/ac_native_compatibility.txt")
+    for relative, technology in (("common/technologies/armor.txt", "ifv1"), ("common/technologies/armor.txt", "imv1"),
+                                 ("common/technologies/infantry.txt", "infantry_manpats")):
+        source = read(relative)
+        start = re.search(rf"(?m)^\t{technology} = \{{", source).start()
+        compatibility = source[start : re.compile(r"(?m)^\t\}").search(source, start).end()]
+        assert "start_year = 1991" in compatibility, technology
+        assert not re.search(r"position\s*=\s*\{[^}]*y\s*=\s*(?:19|20)\d\d\b", compatibility), technology
 
     sapin = read("common/ideas/sapin.txt")
     idea = sapin[sapin.index("sap_concentrated_ifv_production") : sapin.index("# sap_overwhelming_advance_idea")]

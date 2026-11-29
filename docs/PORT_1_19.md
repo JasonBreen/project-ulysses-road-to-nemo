@@ -108,3 +108,18 @@ Belka, 1 Jan 1991 bookmark: menu → scenario → country select → campaign st
 ## 1.19.5.0 (28 November 2026)
 
 The installed game updated to `v1.19.5.0.7c6c` on 27 November. Compared file by file against the 1.19.4.2 engine copy kept from the 8 November session, `common`, `interface`, `events`, `history` and `map` are byte-identical and `checksum_manifest.txt` is unchanged; only `hoi4.exe` and one English localisation file differ. No mod override needed re-porting. The mod has not yet been launched on this executable.
+
+Later the same day the automated reviewer of PR #94 booted the mod on 1.19.5.0 from the prepared isolated copy (`G:\Project-Ulysses-Native-20261128-first-playable`), hands-off, to 4 January 1991, and posted its readings on that pull request. That run was not made by the port work and covers only the opening days.
+
+## 1.20.1.0 (28 November 2026): not ported
+
+Steam updated the installed game to `v1.20.1.0.0fd1` (checksum `724a`) at 16:15 on 28 November 2026. The mod targets `1.19.*` and has not been launched on, or checked against, this build. The 1.19.5.0 engine copy in the isolated native root is unchanged and is now the reference for the static gate (`-ReferenceGameRoot G:\Project-Ulysses-Native-20261128-first-playable\engine`); the Steam folder is no longer a valid 1.19 reference.
+
+Static comparison of the script, interface, history, map and English localisation files (6,144 files in 1.19.5.0, 6,162 in 1.20.1.0):
+
+- 18 files added, none removed, 141 changed. The additions are a Romanian content set: a focus tree, events, ideas, a scripted GUI with `interface/ROM_diplomacy.gui`, two AI strategy plans, and `common/on_actions/17_ttbe_on_actions.txt`.
+- That new on_actions file has an `on_startup` block and the mod has no override for it, so `tools/Test-VanillaStartupHazards.py` fails against a 1.20.1.0 reference. This is the check working as intended.
+- Changed files the mod also ships under the same name, and so would need comparing before a port: `common/game_rules/00_game_rules.txt`, `common/modifiers/00_static_modifiers.txt`, `common/ideas/_economic.txt`, `common/ideas/_manpower.txt`, `common/decisions/_generic_decisions.txt`, `common/on_actions/00_on_actions.txt`, `common/on_actions/06_bftb_on_actions.txt`, `common/technologies/MTG_naval_Support.txt`, `infantry.txt` and `artillery.txt`, `interface/frontendmainview.gui`, `interface/Technologies.gfx`, `interface/decisions.gfx`, and the two bookmark files. `common/defines/00_defines.lua` also changed.
+- The installed `infantry.txt` gained one hidden technology, `TtbE_river_fleet_tech`.
+
+What the executable itself changed is unknown. Whether to move the target to 1.20.1.0 or hold it at 1.19.5.0 is an owner decision; until then all static and native evidence is for 1.19.5.0.

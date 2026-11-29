@@ -40,6 +40,18 @@ ANCHORS = {
               'rangers_tech', 'tech_trucks'),
 }
 
+# The 1.19 port wrote the technology on the left into country histories where
+# the archive had the node on the right. The histories are unchanged, so a new
+# game grants the visible node to every holder of the stand-in (generated
+# common/on_actions/ac_land_era1991.txt). Each visible node unlocks nothing its
+# stand-in does not already give the starts; antiair_1 also carries the
+# anti-air building allowance the installed interwar_antiair used to give.
+START_BRIDGES = (
+    ('interwar_antiair', 'antiair_1'),
+    ('basic_medium_art', 'spg_artillery_1'),
+    ('main_battle_tank', 'main_battle_tank_0'),
+)
+
 # The sixteen archive nodes with a blank or missing name. Neutral functional
 # names from the node's family, effect and place in its line; provisional
 # gameplay names, not archive text. ETH_improved_irregular_infantry_tech is a

@@ -163,9 +163,15 @@ def render():
     out += ['',
             'The port wrote `interwar_antiair`, `basic_medium_art` and `main_battle_tank` into histories in place of '
             'the archive\'s `antiair_1`, `spg_artillery_1` and `main_battle_tank_0`. Those histories are unchanged, '
-            'so the countries hold the hidden anchor and see the visible archive root as not researched. '
-            'The installed `interwar_antiair` also raised the anti-air building limit (read from the installed '
-            'file; the capture does not record buildings); the anchor does not, and `antiair_1` does.', '']
+            'so on their own the countries would hold the stand-in and see the visible archive node as not '
+            'researched. The installed `interwar_antiair` also raised the anti-air building limit (read from the '
+            'installed file; the capture does not record buildings); the anchor does not, and `antiair_1` does.', '',
+            'The generated `common/on_actions/ac_land_era1991.txt` closes that gap without editing a history: when a '
+            'new game starts, every country holding a stand-in is given the matching visible node '
+            '(`era1991_content.START_BRIDGES`). Each of the three nodes unlocks nothing its stand-in does not '
+            'already unlock for the starts, so the grant changes what the research screen shows and restores the '
+            'anti-air building allowance, and nothing else. It does not run when a save is loaded. Provisional '
+            'gameplay.', '']
 
     empty = [ident for ident, row in report.items() if row['unlocks_nothing']]
     out += ['## Visible nodes that unlock nothing yet', '',
@@ -302,6 +308,8 @@ def render():
             'this moot for visible nodes, but it was inferred from the installed files.',
             '- That the hidden anchors appear nowhere: not in a tab, a tooltip or the research queue.',
             '- That a granted anchor still counts as researched for `has_tech` and still unlocks its equipment.',
+            '- That the start-up grant runs: a country that starts with `interwar_antiair` shows `antiair_1` as '
+            'researched on 1 January 1991.',
             '- How the AI researches the restored tree, including the nodes that unlock nothing yet.',
             '- That the names set in the `replace` file and the new sprite bindings show as written.',
             '', '## Reproduce', '', '```powershell',

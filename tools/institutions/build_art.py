@@ -61,7 +61,10 @@ def main():
         for sprite in sprites:bindings.append('spriteType = { name = "'+sprite+'" texturefile = "'+path+'" noOfFrames = 1 }')
         return image
     for focus in FOCUSES:
-        focus_images.append((focus,asset('focus_'+focus.suffix,(96,96),focus.motifs,['GFX_ac_pol_focus_'+focus.suffix])))
+        # The engine looks up "<icon>_shine" for every focus icon and logs
+        # "Missing icon shine" without it; the shine is the same texture.
+        focus_images.append((focus,asset('focus_'+focus.suffix,(96,96),focus.motifs,
+            ['GFX_ac_pol_focus_'+focus.suffix,'GFX_ac_pol_focus_'+focus.suffix+'_shine'])))
     for suffix,(_,_,_,motifs) in IDEAS.items():asset('idea_'+suffix,(64,64),motifs,['GFX_idea_ac_pol_'+suffix])
     for tag,*_,motifs in CHOICES:
         flag=MOD/'gfx/flags'/(tag+'.tga')

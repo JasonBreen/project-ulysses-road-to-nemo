@@ -51,12 +51,17 @@ def triggers(profiles):
           block('ac_pol_uses_regional_tree',block('custom_trigger_tooltip','tooltip = ac_pol_regional_tt\n'+block('OR','\n'.join('original_tag = '+r['tag'] for r in profiles if r['regional_tree'])))),
           block('ac_pol_can_adopt','ac_pol_active = yes NOT = { has_political_power < 30 } check_variable = { var = ac_pol_capacity value = 15 compare = greater_than_or_equals } NOT = { has_country_flag = ac_pol_policy_cooldown }'),
           block('ac_pol_can_work','ac_pol_active = yes NOT = { has_political_power < 25 } NOT = { has_country_flag = ac_pol_work_cooldown } check_variable = { ac_pol_capacity < 100 }')]
-    ids=[]
+    ids=[];continuous=[]
     for source in [MOD/'common/national_focus/generic.txt',*sorted((MOD/'common/continuous_focus').glob('*.txt'))]:
-        ids += [get(n,'id') for k,n in walk(parse(source.read_text(encoding='utf-8-sig'))) if k=='focus']
+        found=[get(n,'id') for k,n in walk(parse(source.read_text(encoding='utf-8-sig'))) if k=='focus']
+        (continuous if source.parent.name=='continuous_focus' else ids).extend(found)
     # Use the established shipped focus-progress syntax. Completed focuses cannot
     # block a handoff; active normal or continuous focuses must block it.
     idle='\n'.join('NOT = { AND = { NOT = { has_completed_focus = '+ident+' } OR = { has_shine_effect_on_focus = '+ident+' focus_progress = { focus = '+ident+' progress > 0 } } } }' for ident in dict.fromkeys(ids))
+    # A continuous focus is never completed, and 1.19.5 rejects its ID in
+    # has_completed_focus ("Invalid focus scripted in trigger"), so only the
+    # in-progress half of the same test is written for those IDs.
+    idle+=''.join('\nNOT = { OR = { has_shine_effect_on_focus = '+ident+' focus_progress = { focus = '+ident+' progress > 0 } } }' for ident in dict.fromkeys(continuous) if ident not in ids)
     rows.append(block('ac_pol_legacy_idle',block('custom_trigger_tooltip','tooltip = ac_pol_idle_tt\n'+idle)))
     regional='\n'.join('NOT = { AND = { NOT = { has_completed_focus = ac_reg_'+row.suffix+' } OR = { has_shine_effect_on_focus = ac_reg_'+row.suffix+' focus_progress = { focus = ac_reg_'+row.suffix+' progress > 0 } } } }' for row in FOCUSES)
     # Additive public adoption seam: unknown/bespoke previous trees fail closed.

@@ -38,7 +38,9 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / 'mod/2985041246'
@@ -46,6 +48,7 @@ GAME = None
 sys.path.insert(0, str(ROOT / 'tools/land_program'))
 import era1991_baseline as baseline
 import land_content
+import technical
 
 TECH_DIR = baseline.TECH_DIR
 LAND_FILES = baseline.LAND_FILES
@@ -184,6 +187,86 @@ class Repository(unittest.TestCase):
         defined = self.defined
         missing = {where: sorted(idents - defined) for where, idents in foundations().items() if idents - defined}
         self.assertEqual({}, missing, 'tools/land_program/land_content.py names undefined technologies')
+
+
+class OfflineResolver(unittest.TestCase):
+    """Without the installed game the baseline must fail where a live run would.
+
+    It may take recorded facts only for an installed file that still loads, and
+    only when a mod definition's parent is missing from the catalogue.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.recorded = json.loads(baseline.read(baseline.BASELINE))
+
+    def build(self, replaced=(), engine=None):
+        """The offline baseline with extra replaced folders or a substituted engine class."""
+        folders = baseline.replaced_folders(baseline.MOD) | set(replaced)
+        carried = []
+        with mock.patch.object(technical, 'replaced_folders', return_value=folders), \
+                mock.patch.object(baseline, 'RecordedEngine', engine or baseline.RecordedEngine):
+            return baseline.build(None, self.recorded, carried), carried
+
+    def test_recorded_facts_reproduce_the_baseline(self):
+        value, carried = self.build()
+        self.assertEqual(baseline.render(self.recorded), baseline.render(value))
+        self.assertTrue(carried, 'no mod definition inherits from an installed parent; the carry rule is untested')
+
+    def test_replaced_technology_folder_drops_the_installed_tree(self):
+        # replace_path="common/technologies" stops every installed technology file loading,
+        # whether or not the mod ships a file of the same name.
+        self.assertTrue(any(row['technology_layer'] == 'installed'
+                            for kind in ('equipment', 'modules', 'subunits')
+                            for row in self.recorded['items'][kind].values()))
+        value, _ = self.build(replaced=[TECH_DIR])
+        self.assertEqual(0, value['summary']['technologies']['installed'])
+        layers = {row['technology_layer'] for kind in ('equipment', 'modules', 'subunits')
+                  for row in value['items'][kind].values()}
+        self.assertNotIn('installed', layers)
+
+    def test_replaced_definition_folders_drop_installed_items(self):
+        for kind in ('modules', 'subunits'):
+            with self.subTest(kind=kind):
+                self.assertTrue(any(row['definition']['layer'] == 'installed'
+                                    for row in self.recorded['items'][kind].values()))
+                value, _ = self.build(replaced=[baseline.CATALOGUE_FOLDERS[kind]])
+                self.assertEqual({'mod'}, {row['definition']['layer'] for row in value['items'][kind].values()})
+
+    def test_parent_in_a_replaced_folder_is_not_carried(self):
+        # The carried definitions are mod equipment with an installed parent. Once the
+        # equipment folder is replaced that parent cannot load, so nothing excuses it.
+        with self.assertRaises(KeyError):
+            self.build(replaced=[baseline.CATALOGUE_FOLDERS['equipment']])
+
+    def test_live_catalogue_skips_a_replaced_installed_folder(self):
+        # The same rule in the resolver every start generator uses, over a stand-in installed folder.
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder)
+            (game / TECH_DIR).mkdir(parents=True)
+            (game / TECH_DIR / 'zz_installed_only.txt').write_text(
+                'technologies = { zz_installed_only_tech = { start_year = 1900 } }\n', encoding='utf-8')
+            engine = technical.Engine.__new__(technical.Engine)
+            engine.reference, engine.used, engine.replaced = game, {}, set()
+            self.assertIn('zz_installed_only_tech', engine.catalog(TECH_DIR, 'technologies')[0])
+            engine.replaced = {TECH_DIR}
+            found, files = engine.catalog(TECH_DIR, 'technologies')
+            self.assertNotIn('zz_installed_only_tech', found)
+            self.assertTrue(found)
+            self.assertTrue(all(path.is_relative_to(baseline.MOD) for path in files.values()))
+
+    def test_definition_cycle_is_reported(self):
+        rows = self.recorded['items']['equipment']
+        ident = next(ident for ident in sorted(rows) if rows[ident]['definition']['layer'] == 'mod')
+
+        class Cyclic(baseline.RecordedEngine):
+            def __init__(self, recorded):
+                super().__init__(recorded)
+                body = [node for node in self.equipment[ident] if node[0] not in ('parent', 'archetype')]
+                self.equipment[ident] = [['parent', '=', ident]] + body
+
+        with self.assertRaisesRegex(ValueError, 'Cyclic primary definition: ' + ident):
+            self.build(engine=Cyclic)
 
 
 class InstalledGame(unittest.TestCase):

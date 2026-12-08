@@ -24,6 +24,8 @@ sys.path.insert(0,str(ROOT/'tools/world_starts'))
 from armor import ARMOR
 
 TAGS = ('BLK', 'OSE', 'SAP', 'FAT')
+# Country tags the inherited histories pass as name_group, and how many times.
+DEAD_NAME_GROUPS = {'BLK': ('GER', 12), 'OSE': ('USA', 17)}
 BUDGETS = {'BLK': (45,12), 'OSE': (50,23), 'SAP': (8,8), 'FAT': (12,6)}
 FLAG = 'ac_world_legacy_setup_loaded'
 OUTPUTS = {}
@@ -378,6 +380,14 @@ def compile_tag(tag,contract):
         for old,new in repairs:
             if original.count(old)!=1:raise ValueError('Reviewed BLK icon repair source changed')
             original=original.replace(old,new)
+    # Native log of 28 November 2026 (docs/evidence/native-20261128-reviewer-ab):
+    # 1.19.5 rejects a bare country tag as a ship name group ("Invalid name
+    # group 'GER'" / "'USA'") in every create_equipment_variant that names one.
+    # The token was already dead, so the reviewed repair drops it and nothing else.
+    if tag in DEAD_NAME_GROUPS:
+        group,count=DEAD_NAME_GROUPS[tag]
+        original,removed=re.subn(r'(?m)^[ \t]*name_group = '+group+r'[ \t]*\n','',original)
+        if removed!=count:raise ValueError('Reviewed '+tag+' name-group repair source changed')
     # Installed 1.19.4.2 IDs have mixed prefixes. Preserve the captured baseline
     # and normalize only grand-doctrine effects, never arbitrary token substrings.
     original = normalize_doctrines(original)

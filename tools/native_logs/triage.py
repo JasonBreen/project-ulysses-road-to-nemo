@@ -2,8 +2,20 @@
 """Group a native HOI4 error.log by the party that owns each line.
 
 The tool is read-only towards the log, the mod root and the reference game
-root.  It never launches anything.  Every entry is attributed to the first
-game-relative file path it names:
+root.  It never launches anything.
+
+An entry starts at a header line and runs to the next one.  The engine writes
+two header forms, and both start a new entry:
+
+* ``[time][game date]: message``
+* ``[time][game date][file:line]: message``, where the third bracket is the
+  script file and line the diagnostic is about.
+
+A line that is neither is a continuation of the entry above it (some messages
+span lines); ``summary.json`` counts those lines so they can be reviewed.
+
+Every entry is attributed to the file in its header's third bracket or, when
+there is none, to the first game-relative file path its message names:
 
 * ``mod``          the mod ships a file at that path (the mod's copy is the one
                    the engine loaded, whether or not the game ships one too);
@@ -17,7 +29,8 @@ Outputs, written to ``--output-dir``:
 * ``triage.tsv``     one row per (owner, file, message shape) with a count,
                      load/runtime split and the first example;
 * ``mod_lines.tsv``  every distinct mod-owned entry with its line number;
-* ``summary.json``   totals by owner, by file and by shape.
+* ``summary.json``   totals by owner, by file and by shape, with the log's
+                     line and continuation-line counts.
 
 ``--check`` regenerates the three files in memory and fails when the committed
 copies differ, so committed evidence cannot drift from the tool.
@@ -72,7 +85,7 @@ EXTENSIONS = (
     "wav",
     "yml",
 )
-ENTRY = re.compile(r"^\[(\d\d:\d\d:\d\d)\]\[([^\]]*)\]: ?(.*)$")
+ENTRY = re.compile(r"^\[(\d\d:\d\d:\d\d)\]\[([^\]]*)\](?:\[([^\]]*)\])?: ?(.*)$")
 PATH = re.compile(
     r"(?<![A-Za-z0-9_])((?:"
     + "|".join(ROOT_DIRECTORIES)
@@ -161,18 +174,45 @@ def index_commit(mod_root: Path, commit: str) -> set[str]:
     return found
 
 
-def read_entries(log: Path) -> list[dict[str, str]]:
+def read_entries(log: Path) -> tuple[list[dict[str, str]], int, int]:
+    """Return (entries, lines read, lines folded into the entry above them)."""
+
     entries: list[dict[str, str]] = []
-    text = log.read_text(encoding="utf-8", errors="replace")
-    for raw in text.splitlines():
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    continued = 0
+    for raw in lines:
         match = ENTRY.match(raw)
         if match:
-            entries.append({"time": match.group(1), "date": match.group(2), "message": match.group(3)})
+            entries.append(
+                {
+                    "time": match.group(1),
+                    "date": match.group(2),
+                    "source": (match.group(3) or "").strip(),
+                    "message": match.group(4),
+                }
+            )
         elif entries:
             entries[-1]["message"] += " \u23ce " + raw.strip()
+            continued += 1
         elif raw.strip():
-            entries.append({"time": "", "date": NO_DATE, "message": raw.strip()})
-    return entries
+            entries.append({"time": "", "date": NO_DATE, "source": "", "message": raw.strip()})
+    return entries, len(lines), continued
+
+
+def text_of(entry: dict[str, str]) -> str:
+    """The entry as evidence quotes it: the header's file bracket, when present, then the message."""
+
+    return f"[{entry['source']}]: {entry['message']}" if entry["source"] else entry["message"]
+
+
+def location(entry: dict[str, str]) -> tuple[str, str]:
+    """Return (path, line) the entry is about: its header's file bracket, else the first path in its message."""
+
+    source = PATH.search(entry["source"])
+    if source:
+        line = LINE_AFTER_PATH.match(entry["source"][source.end():])
+        return source.group(1).strip(), line.group(1) if line else ""
+    return first_path(entry["message"])
 
 
 def first_path(message: str) -> tuple[str, str]:
@@ -211,18 +251,18 @@ def triage(
 ) -> dict[str, object]:
     mod_files = index_commit(mod_root, mod_commit) if mod_commit else index_tree(mod_root)
     installed_files = index_tree(reference, ("dlc", "integrated_dlc")) if reference else set()
-    entries = read_entries(log)
+    entries, lines, continued = read_entries(log)
     groups: dict[tuple[str, str, str], dict[str, object]] = {}
     mod_lines: collections.Counter[tuple[str, int, str]] = collections.Counter()
     owner_totals: collections.Counter[str] = collections.Counter()
     file_totals: collections.Counter[tuple[str, str]] = collections.Counter()
     ignored = 0
     for entry in entries:
-        message = entry["message"]
+        message = text_of(entry)
         if any(pattern.search(message) for pattern in ignore):
             ignored += 1
             continue
-        path, line = first_path(message)
+        path, line = location(entry)
         key = normalise(path)
         if not path:
             owner = "unattributed"
@@ -232,7 +272,7 @@ def triage(
             owner = "installed"
         else:
             owner = "unknown-file"
-        shape = shape_of(message, path)
+        shape = shape_of(entry["message"], path)
         group = groups.setdefault(
             (owner, key, shape),
             {"count": 0, "load": 0, "runtime": 0, "example": message, "distinct": set()},
@@ -246,6 +286,8 @@ def triage(
             mod_lines[(key, int(line) if line else 0, message)] += 1
     return {
         "entries": len(entries),
+        "lines": lines,
+        "continuation_lines": continued,
         "ignored": ignored,
         "groups": groups,
         "mod_lines": mod_lines,
@@ -297,7 +339,9 @@ def render(result: dict[str, object], label: str) -> dict[str, str]:
     file_totals = result["file_totals"]
     summary = {
         "label": label,
+        "lines": result["lines"],
         "entries": result["entries"],
+        "continuation_lines": result["continuation_lines"],
         "ignored_entries": result["ignored"],
         "reference_game_root_used": result["reference_used"],
         "mod_file_index": result["mod_commit"] or "working tree",

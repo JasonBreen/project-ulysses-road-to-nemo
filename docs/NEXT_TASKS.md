@@ -134,6 +134,8 @@ This is a static repair. The next step toward a playable build is still the nati
 
 The automated reviewer of PR #94 produced the first `error.log` from the current payload: HOI4 1.19.5.0, commit `ef8f0a58`, four in-game days, hands-off. [The triage report](evidence/native-20261128-reviewer-ab/REPORT.md) groups its 31,432 entries by owner and records what was repaired, what was left and why. The repairs are static. No one on that branch launched HOI4.
 
+Read its totals as lower bounds. The tool of that date did not recognise headers that carry a file bracket (`[time][date][file:line]:`), so at least six installed-file diagnostics were folded into the entries above them and two entries took the wrong owner; none of the six names a mod file. `tools/native_logs/triage.py` now reads both header forms. The log was not committed and the native root that held it is gone, so the committed tables could not be regenerated: triage the next native log with the fixed tool, and do not compare its totals with these line for line.
+
 Owner decisions it leaves open, largest first:
 
 1. **Three dead technology folder blocks (3,848 entries).** `fighter2`, `improved_small_airframe` and `rocket_engines` still name `secret_weapons_folder`, which `common/technology_tags/00_technology.txt` has commented out. Deleting the twelve lines needs a recapture of the air, land, naval, world-start, replacement and research-font source receipts. Do it on the land-tree branch, which recaptures them anyway.

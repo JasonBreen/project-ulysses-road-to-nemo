@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import os
 import re
 import subprocess
@@ -254,6 +255,67 @@ class TriageTool(unittest.TestCase):
             stale = self.run_tool(*arguments, "--check")
             self.assertEqual(1, stale.returncode)
             self.assertIn("stale native log triage: triage.tsv", stale.stderr)
+
+    def test_a_header_with_a_file_bracket_starts_its_own_entry(self):
+        # The engine also writes [time][date][file:line]: message. Read as a continuation
+        # line, such a diagnostic vanished into the entry above it and took that entry's owner.
+        with tempfile.TemporaryDirectory() as scratch:
+            base = Path(scratch)
+            mod = base / "mod"
+            game = base / "game"
+            for path in (
+                mod / "common/ideas/ac_ideas.txt",
+                game / "common/ideas/ac_ideas.txt",
+                game / "common/ideas/canada.txt",
+            ):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("", encoding="utf-8")
+            log = base / "error.log"
+            log.write_text(
+                "\n".join(
+                    (
+                        "[16:07:40][no_game_date]: Duplicate idea. opel is a duplicate.",
+                        "[16:07:40][no_game_date][common/ideas/canada.txt:341]: Value does not belong to designated Script EnumType: one not in script_enum",
+                        "[16:07:40][no_game_date][common/ideas/canada.txt:356]: Value does not belong to designated Script EnumType: one not in script_enum",
+                        "[16:07:41][1991.01.02.03][common/ideas/ac_ideas.txt:12]: Value does not belong to designated Script EnumType: three not in script_enum",
+                        '[16:07:42][no_game_date]: Error: "Unknown effect-type: one, near line: 3',
+                        'Unknown effect-type: two, near line: 4" in file: "common/ideas/canada.txt" near line: 5',
+                    )
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            out = base / "out"
+            done = self.run_tool(
+                "--log", str(log), "--mod-root", str(mod), "--reference", str(game), "--output-dir", str(out)
+            )
+            self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+            self.assertIn("5 entries, 0 ignored; mod=1, installed=3, unknown-file=0, unattributed=1", done.stdout)
+            rows = [line.split("\t") for line in (out / "triage.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+            table = {(row[0], row[1], row[2]): row for row in rows}
+            # The entry above the bracketed headers keeps only its own line and names no file.
+            duplicate = table[("unattributed", "", "Duplicate idea. opel is a duplicate.")]
+            self.assertEqual(["1", "1", "0", "1"], duplicate[3:7])
+            self.assertEqual("Duplicate idea. opel is a duplicate.", duplicate[7])
+            # The same message on two lines of one installed file is one shape and two distinct
+            # diagnostics; the example keeps the bracket, so the line is not lost.
+            shape = "Value does not belong to designated Script EnumType: {} not in script_enum"
+            installed = table[("installed", "common/ideas/canada.txt", shape.format("one"))]
+            self.assertEqual(["2", "2", "0", "2"], installed[3:7])
+            self.assertTrue(installed[7].startswith("[common/ideas/canada.txt:341]: Value does not belong"))
+            # The mod's copy wins for a bracketed path as it does for a path in the message.
+            owned = table[("mod", "common/ideas/ac_ideas.txt", shape.format("three"))]
+            self.assertEqual(["1", "0", "1", "1"], owned[3:7])
+            lines = (out / "mod_lines.tsv").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(
+                ["common/ideas/ac_ideas.txt\t12\t1\t[common/ideas/ac_ideas.txt:12]: Value does not belong to"
+                 " designated Script EnumType: three not in script_enum"],
+                lines[1:],
+            )
+            # A line with no header is still a continuation, and the summary counts it.
+            self.assertTrue(any(row[0] == "installed" and "⏎" in row[7] for row in rows))
+            summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual((6, 5, 1), (summary["lines"], summary["entries"], summary["continuation_lines"]))
 
 
 class InstalledPlans(unittest.TestCase):

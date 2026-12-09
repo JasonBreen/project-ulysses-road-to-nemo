@@ -26,6 +26,8 @@ python -B tools/native_logs/triage.py --log <native root>/ab-probe-94/logs/error
 
 `--mod-commit` indexes the files the payload shipped, so later edits on a branch do not move an entry between owners. `--reference` is a read-only copy of the same 1.19.5.0 build. Add `--check` to compare instead of write. The tool reads; it starts nothing.
 
+The three tables were written by the tool as it stood at commit `6471e5e9`. That version misread one header form, and the tables could not be regenerated after it was fixed: see "Parser defect found in review" below before using any total.
+
 - `triage.tsv`: one row per owner, file and message shape, with the count, the split between load and dated entries, and the first example.
 - `mod_lines.tsv`: every distinct mod-owned entry with its line number in the payload.
 - `summary.json`: totals by owner, file and shape.
@@ -34,7 +36,9 @@ An entry belongs to the first game-relative path it names. `mod` means the paylo
 
 ## Totals
 
-| Owner | Entries |
+These are the counts the tool produced on 28 November. Each is a lower bound; the next section says why and by how much.
+
+| Owner | Entries counted (lower bound) |
 | --- | ---: |
 | mod | 495 |
 | installed | 12,120 |
@@ -42,7 +46,25 @@ An entry belongs to the first game-relative path it names. `mod` means the paylo
 | unattributed | 18,809 |
 | **all** | **31,432** |
 
-The 31,924 lines hold 31,432 entries; 492 lines continue the entry above them.
+The log has 31,924 lines. The tool read 31,432 of them as the start of an entry and folded the other 492 into the entry above. Some of those 492 continue a message that spans lines. At least six are diagnostics of their own.
+
+## Parser defect found in review
+
+The engine writes two header forms: `[time][date]: message` and `[time][date][file:line]: message`. The tool that produced these tables recognised only the first. A diagnostic written in the second form did not start an entry. It was appended to the entry above it, it was not counted, and it could give that entry a file the entry itself does not name. The review of PR #94 found this at `triage.tsv` line 1081, where a `Duplicate idea` entry carries two `common/ideas/canada.txt` diagnostics.
+
+`tools/native_logs/triage.py` now reads both forms, attributes a bracketed diagnostic to the file and line in its bracket, and writes the log's line count and continuation-line count to `summary.json`. `tools/native_logs/test_native_logs.py` holds a synthetic log with both forms.
+
+**The three tables here were not regenerated, because the log no longer exists.** `ab-probe-94/logs/error.log` was not committed, and the native test root that held it was removed from the machine between 28 November and 8 December 2026. A search on 8 December found no copy: the root's folder names on every drive, the recycle bin of its drive, and the working folders of the automated reviewer and of this branch, compared by SHA-256. `triage.tsv`, `mod_lines.tsv` and `summary.json` are byte for byte the output of the earlier parser. `triage.py --check` cannot be run against them, and `summary.json` does not have the two new counts.
+
+What the committed tables still show. This was measured on 8 December from the tables alone, by counting the tool's continuation mark followed by `[time][date][file:line]:` in the example column of `triage.tsv` and the message column of `mod_lines.tsv`, and by checking each bracketed path against the files the payload shipped (`git ls-tree ef8f0a58`). Examples are cut at 400 characters and shapes at 200, so each number is again a lower bound.
+
+- **Entries: between 31,438 and 31,898.** The line count alone bounds it at 31,432 to 31,924. Six folded lines are visibly diagnostics of their own, and 26 are visibly not.
+- **Six folded diagnostics are visible, in four entries.** All six read `Value does not belong to designated Script EnumType: mio_cat_eq_... not in script_enum_equipment_bonus_type`. They name `common/ideas/canada.txt:341` and `:356`, `common/ideas/japan.txt:4743` and `:4774`, `common/ideas/china.txt:2430` and `common/country_leader/taog_traits.txt:503`. The payload ships none of these four files. The same table attributes the three idea files to the installed game in other rows. `taog_traits.txt` has no row of its own, and without the engine copy it cannot be checked. The `japan.txt` example reaches the 400-character cut, so that entry may hold more. No entry of this class starts a row anywhere in `triage.tsv`: the earlier parser counted none of them.
+- **Two entries have the wrong owner.** `Duplicate idea. opel is a duplicate.` and `missing static modifier definition: CHL_from_support_chile_static_modifier` name no file. They are listed as `installed` because of the diagnostic folded into them. Corrected for these and the six above, the totals are at least: installed 12,124 (12,123, with one more under "names a file neither side ships", if the game does not ship `taog_traits.txt`), unattributed 18,811, all 31,438. The mod total does not move.
+- **No mod entry swallowed a diagnostic.** `mod_lines.tsv` lists all 353 distinct mod entries in full; none reaches its 600-character cut. 26 have a second line, and each is the second line of a two-line message (the division template and relative focus errors), not a header. A mod-file diagnostic folded into an installed or unattributed entry would not be in that list. None of the six visible ones is one.
+- **The other 460 folded lines are not itemised.** The examples that show any are quoted multi-line errors in installed scripted effect and scripted trigger files (six groups, 91 entries). An example is only the first entry of its group, so how many of the 460 are further bracketed diagnostics cannot be recovered. One group to read with that in mind: the shape of the 118 `is not in script enum script_enum_equipment_bonus_type` entries reaches the 200-character cut, so anything folded into the other 117 would not show.
+
+Every count in this document is therefore a lower bound for its class, and the one class known to be written with a file bracket was not counted at all. The repairs and decisions below were made from the source lines the entries name, not from the totals, and none of the six visible diagnostics names a mod file. Triage the next native log with the fixed tool. Its tables will not compare line for line with these.
 
 ## Repaired on `claude/first-playable-native-log-fixes`
 
@@ -117,6 +139,6 @@ No log in the run folder names it: not `error.log`, `game.log`, `setup.log`, `sy
 
 ## Verified and inferred
 
-Verified from files and the reviewer's log: the counts, the attribution of each class to its source lines, and that the static guards reproduce the log on the payload and pass on this branch.
+Verified from files and the reviewer's log: the counts as the earlier parser made them (lower bounds; see "Parser defect found in review"), the attribution of each class to its source lines, and that the static guards reproduce the log on the payload and pass on this branch.
 
 Inferred, not run: that each repair removes its entries from the next log; that `replace_path` on the plan folder has no other effect; that the startup snapshot was skipped rather than run with a complaint; that the division templates loaded despite the name-group error. The next native boot should be read against this table.

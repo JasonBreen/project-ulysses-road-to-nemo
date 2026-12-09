@@ -11,9 +11,27 @@ sys.path.insert(0, str(ROOT / 'tools/usea_expansion'))
 from script import parse, get
 
 
+def replaced_folders(mod=MOD):
+    """Folders descriptor.mod names in replace_path.
+
+    The installed files directly in such a folder do not load beside the mod.
+    The rule covers the folder itself, not its subfolders.
+    """
+    text = re.sub(r'#[^\n]*', '', (mod / 'descriptor.mod').read_text(encoding='utf-8-sig', errors='replace'))
+    return set(re.findall(r'(?m)^\s*replace_path\s*=\s*"([^"]+)"', text))
+
+
+def installed_file_loads(relative, mod=MOD, replaced=None):
+    """Whether the installed file at this relative path still loads beside the mod."""
+    relative = Path(relative)
+    replaced = replaced_folders(mod) if replaced is None else replaced
+    return relative.parent.as_posix() not in replaced and not (mod / relative).exists()
+
+
 class Engine:
     def __init__(self, reference):
         self.reference = Path(reference); self.used = {}
+        self.replaced = replaced_folders()
         self.equipment, self.eq_files = self.catalog('common/units/equipment', 'equipments', 'duplicate_archetypes')
         self.modules, self.module_files = self.catalog('common/units/equipment/modules', 'equipment_modules')
         self.units, self.unit_files = self.catalog('common/units', 'sub_units')
@@ -34,7 +52,9 @@ class Engine:
         self.used[layer + '/' + path.relative_to(base).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
 
     def catalog(self, relative, section, extra=None):
-        paths = {p.name: p for p in (self.reference / relative).glob('*.txt')}
+        # Installed files load unless descriptor.mod replaces their folder or the mod
+        # ships a file of the same name.
+        paths = {} if relative in self.replaced else {p.name: p for p in (self.reference / relative).glob('*.txt')}
         paths.update({p.name: p for p in (MOD / relative).glob('*.txt')})
         result = {}; files = {}
         for path in sorted(paths.values(), key=lambda p: (p.name.casefold(), p.name)):

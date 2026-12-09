@@ -62,6 +62,11 @@ build does not fail the check; it means the capture describes an older build.
 run while the mod ships any of the three files, because the state it records
 no longer exists in such a tree: recapture from a commit before the
 restoration. These are offline checks, not the HOI4 engine.
+
+A consumed mod definition may inherit from an installed one. The capture
+records, under ``installed.inherited_definitions``, each installed definition
+such an item inherits from and the installed files that definition is read
+from.
 """
 import argparse
 from collections import Counter
@@ -368,6 +373,33 @@ def describe_subunit(engine, ident):
                 active=resolved.get('active'), need=sorted(key for key, _, _ in need) if isinstance(need, list) else [])
 
 
+def installed_parent(engine, definitions, files, ident):
+    """The first definition a mod item inherits from that the mod does not define.
+
+    Returns ``(identifier, installed files its resolution reads)``, or ``None`` when
+    the item resolves inside the mod. The chain is the one ``Engine.resolve``
+    follows: ``parent``, else ``archetype``. The identifier may be a designer
+    role duplicate, which has no block of its own; its files are those of the
+    duplicate declaration and of the numbered base it copies.
+    """
+    seen = set()
+    while ident in definitions and files[ident].is_relative_to(MOD):
+        if ident in seen:
+            return None
+        seen.add(ident)
+        ident = get(definitions[ident], 'parent', get(definitions[ident], 'archetype'))
+        if not isinstance(ident, str):
+            return None
+    kept, engine.used = engine.used, {}
+    try:
+        engine.resolve(ident, definitions, files)
+        read_from = sorted(name.split('/', 1)[1] for name in engine.used if name.startswith('reference/'))
+    finally:
+        kept.update(engine.used)
+        engine.used = kept
+    return ident, read_from
+
+
 KINDS = (
     # kind, engine catalogue, describer, land test, unlock map, why a row may have no technology
     ('equipment', 'equipment', describe_equipment, lambda row: row['interface_category'] in LAND_INTERFACES,
@@ -378,6 +410,8 @@ KINDS = (
      'unit_unlocks', lambda row: 'active by default' if row['active'] == 'yes' else None),
 )
 ITEM_KINDS = tuple(kind for kind, *_ in KINDS)
+# The engine's file map for each kind's definitions.
+ITEM_FILES = dict(equipment='eq_files', modules='module_files', subunits='unit_files')
 
 
 def installed_script_references(game, mod, land):
@@ -404,7 +438,7 @@ def capture_installed(game, mod, archive):
     named = {ident for row in references.values() for ident in row['technologies']}
     version = json.loads(read(game / 'launcher-settings.json'))['rawVersion']
     return dict(note='Read from the installed game; comparable only with --reference-game-root.', version=version,
-                land_files=files, definition_files={}, script_references=references,
+                land_files=files, definition_files={}, inherited_definitions={}, script_references=references,
                 script_reference_ids_missing_from_archive=sorted(named - set(by_identifier(archive))))
 
 
@@ -488,9 +522,15 @@ def capture(game):
             rows[ident] = row
             if row['definition']['layer'] == 'installed':
                 installed['definition_files'][row['definition']['file']] = digest(game / row['definition']['file'])
+            elif row['land']:
+                inherited = installed_parent(engine, known, getattr(engine, ITEM_FILES[kind]), ident)
+                if inherited:
+                    installed['inherited_definitions'].setdefault(kind, {})[inherited[0]] = inherited[1]
         items[kind] = rows
     items['unknown_subunits'] = dict(sorted(unknown.items()))
     installed['definition_files'] = dict(sorted(installed['definition_files'].items()))
+    installed['inherited_definitions'] = {kind: dict(sorted(rows.items())) for kind, rows in
+                                          sorted(installed.get('inherited_definitions', {}).items())}
 
     granted = tally(consumers, 'granted', set().union(*(row['granted'] for rows in consumers.values() for row in rows)))
     tested = tally(consumers, 'tested', set().union(*(row['tested'] for rows in consumers.values() for row in rows)))

@@ -344,6 +344,9 @@ class OfflineResolver(unittest.TestCase):
     STAND_IN = dict(layer='installed', file=TECH_DIR + '/zz_installed_only.txt', start_year=1900, folders=[],
                     leads_to=[], sub_technologies=[], categories=[], enable_equipments=['zz_installed_only_item'],
                     enable_equipment_modules=[], enable_subunits=[])
+    # The folder the resolver reads each kind's definitions from.
+    FOLDERS = {'equipment': 'common/units/equipment', 'modules': 'common/units/equipment/modules',
+               'subunits': 'common/units'}
 
     def recorded_engine(self, replaced=()):
         """The offline engine over one recorded installed technology, with extra replaced folders."""
@@ -369,6 +372,46 @@ class OfflineResolver(unittest.TestCase):
         failures, compared = baseline.verify(json.loads(baseline.read(baseline.BASELINE)))
         self.assertEqual([], failures)
         self.assertGreater(compared['selections'], 0)
+
+    def test_recorded_inherited_definitions_are_the_parents_the_mod_lacks(self):
+        # The capture names the installed definitions that consumed mod equipment inherits from.
+        frozen = json.loads(baseline.read(baseline.BASELINE))
+        recorded = frozen['installed']['inherited_definitions']['equipment']
+        engine = baseline.RecordedEngine(frozen)
+        stopped = set()
+        for ident, row in frozen['items']['equipment'].items():
+            if row['definition']['layer'] == 'mod' and ident in engine.equipment:
+                try:
+                    engine.resolve(ident, engine.equipment, engine.eq_files)
+                except KeyError as missing:
+                    stopped.add(missing.args[0])
+        self.assertEqual(set(recorded), stopped)
+        for parent, files in recorded.items():
+            self.assertNotIn(parent, engine.equipment, parent + ' is recorded as installed but the mod defines it')
+            self.assertTrue(files and all(name.startswith(self.FOLDERS['equipment'] + '/') for name in files))
+
+    def test_capture_finds_the_installed_parent_of_a_mod_definition(self):
+        # The live half of the same rule, over stand-in installed files: a plain parent and a role duplicate.
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder)
+            (game / self.FOLDERS['equipment']).mkdir(parents=True)
+            (game / self.FOLDERS['equipment'] / 'zz_base.txt').write_text(
+                'equipments = { zz_base = { is_archetype = yes } zz_base_1 = { archetype = zz_base } }\n', encoding='utf-8')
+            (game / self.FOLDERS['equipment'] / 'zz_roles.txt').write_text(
+                'duplicate_archetypes = { zz_role = { archetype = zz_base } }\n', encoding='utf-8')
+            engine = technical.Engine.__new__(technical.Engine)
+            engine.reference, engine.used, engine.replaced = game, {}, set()
+            engine.equipment, engine.eq_files = engine.catalog(self.FOLDERS['equipment'], 'equipments', 'duplicate_archetypes')
+            rows = json.loads(baseline.read(baseline.BASELINE))['items']['equipment']
+            own = next(ident for ident in sorted(rows) if rows[ident]['definition']['layer'] == 'mod')
+            keep = [node for node in engine.equipment[own] if node[0] not in ('parent', 'archetype')]
+            for parent, files in (('zz_base_1', ['zz_base.txt']), ('zz_role_1', ['zz_base.txt', 'zz_roles.txt'])):
+                with self.subTest(parent=parent):
+                    engine.equipment[own] = [['parent', '=', parent]] + keep
+                    self.assertEqual((parent, [self.FOLDERS['equipment'] + '/' + name for name in files]),
+                                     baseline.installed_parent(engine, engine.equipment, engine.eq_files, own))
+            engine.equipment[own] = keep
+            self.assertIsNone(baseline.installed_parent(engine, engine.equipment, engine.eq_files, own))
 
     def test_live_catalogue_skips_a_replaced_installed_folder(self):
         # The same rule in the resolver every start generator uses, over a stand-in installed folder.

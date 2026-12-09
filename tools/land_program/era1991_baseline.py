@@ -36,7 +36,10 @@ Definitions used here:
 * an installed file still loads unless its folder is a ``replace_path`` in
   ``descriptor.mod`` (the rule covers that folder, not its subfolders) or the
   mod has a file at the same relative path. Only loose ``common`` files are
-  read; installed OOB files run only when a country history names them.
+  read; installed OOB files run only when a country history names them. The
+  resolver applies the same rule to the installed catalogue folders it reads
+  (``tools/world_starts/technical.py``: ``replaced_folders`` and
+  ``installed_file_loads``), live and over the recorded facts alike.
 
 Every row carries ``layer``: ``mod`` or ``installed``. Everything under
 ``installed`` and every row whose layer is ``installed`` was read from the
@@ -75,7 +78,7 @@ ROOT = HERE.parents[1]
 MOD = ROOT / 'mod/2985041246'
 sys.path[:0] = [str(ROOT / 'tools/usea_expansion'), str(ROOT / 'tools/world_starts')]
 from script import get
-from technical import Engine
+from technical import Engine, installed_file_loads, replaced_folders
 
 BASELINE = HERE / 'era1991_baseline.json'
 ARCHIVE = ROOT / 'inventory/inherited-legacy/common/technologies'
@@ -213,16 +216,15 @@ def by_identifier(files):
 
 
 def replace_paths(mod):
-    text = re.sub(r'#[^\n]*', '', read(mod / 'descriptor.mod'))
-    return set(re.findall(r'(?m)^\s*replace_path\s*=\s*"([^"]+)"', text))
+    """The descriptor's replaced folders, read by the resolver's own rule."""
+    return replaced_folders(mod)
 
 
 def still_loading(game, mod, top='common'):
     """Installed script files below ``top`` that load beside the mod."""
     replaced = replace_paths(mod)
     for path in sorted((game / top).rglob('*.txt')):
-        relative = path.relative_to(game)
-        if relative.parent.as_posix() not in replaced and not (mod / relative).exists():
+        if installed_file_loads(path.relative_to(game), mod, replaced):
             yield path
 
 
@@ -283,7 +285,9 @@ class RecordedEngine(Engine):
     Used when no installed game is supplied. Mod catalogues are read as usual.
     The installed technologies recorded in the baseline are laid under them
     with the precedence ``Engine.catalog`` applies, so ``Engine.unlock`` picks
-    unlocks exactly as it does with a reference root.
+    unlocks exactly as it does with a reference root. A recorded technology
+    is left out when its installed file no longer loads: the mod ships a file
+    of that name, or ``descriptor.mod`` replaces its folder.
     """
     MISSING = ROOT / 'installed-game-not-supplied'
 
@@ -304,7 +308,7 @@ class RecordedEngine(Engine):
             order = lambda path: (path.name.casefold(), path.name)
             for ident, row in self.recorded['technologies'].items():
                 path = self.reference / str(row.get('file'))
-                if row.get('layer') != 'installed' or (MOD / row['file']).exists():
+                if row.get('layer') != 'installed' or not installed_file_loads(row['file'], replaced=self.replaced):
                     continue
                 if ident in files and order(files[ident]) > order(path):
                     continue
@@ -418,7 +422,7 @@ def archive_catalogue(engine, game):
     categories = set()
     for folder in (game, MOD):
         for path in sorted((folder / 'common/unit_tags').glob('*.txt')):
-            if folder == game and (MOD / 'common/unit_tags' / path.name).exists():
+            if folder == game and not installed_file_loads(path.relative_to(game)):
                 continue
             for key, _, value in lenient(read(path)):
                 if key == 'sub_unit_categories' and isinstance(value, list):

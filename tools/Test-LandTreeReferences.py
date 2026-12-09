@@ -48,7 +48,9 @@ import os
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / 'mod/2985041246'
@@ -57,6 +59,7 @@ sys.path.insert(0, str(ROOT / 'tools/land_program'))
 import era1991_baseline as baseline
 import era1991_content
 import land_content
+import technical
 
 TECH_DIR = baseline.TECH_DIR
 LAND_FILES = baseline.LAND_FILES
@@ -327,6 +330,61 @@ class Repository(unittest.TestCase):
         anchors = set(era1991_content.ANCHORS['granted']) | set(era1991_content.ANCHORS['named'])
         closed = {where: sorted(idents & anchors) for where, idents in foundations().items() if idents & anchors}
         self.assertEqual({}, closed, 'a land programme foundation is a hidden anchor')
+
+
+class OfflineResolver(unittest.TestCase):
+    """The resolver applies the descriptor loading rule to the installed files it reads.
+
+    An installed file loads unless the mod ships a file of the same name or
+    ``descriptor.mod`` replaces its folder, live and over the recorded capture alike.
+    This tree ships every installed technology file, so the recorded case uses a
+    stand-in technology in a file the mod does not ship.
+    """
+
+    STAND_IN = dict(layer='installed', file=TECH_DIR + '/zz_installed_only.txt', start_year=1900, folders=[],
+                    leads_to=[], sub_technologies=[], categories=[], enable_equipments=['zz_installed_only_item'],
+                    enable_equipment_modules=[], enable_subunits=[])
+
+    def recorded_engine(self, replaced=()):
+        """The offline engine over one recorded installed technology, with extra replaced folders."""
+        folders = baseline.replaced_folders(baseline.MOD) | set(replaced)
+        with mock.patch.object(technical, 'replaced_folders', return_value=folders):
+            return baseline.RecordedEngine(dict(technologies={'zz_installed_only_tech': dict(self.STAND_IN)}))
+
+    def test_recorded_installed_technology_loads_beside_the_mod(self):
+        engine = self.recorded_engine()
+        self.assertIn('zz_installed_only_tech', engine.tech)
+        self.assertEqual(['zz_installed_only_tech'], engine.eq_unlocks.get('zz_installed_only_item'))
+
+    def test_replaced_technology_folder_drops_the_recorded_installed_technology(self):
+        # replace_path="common/technologies" stops every installed technology file loading,
+        # whether or not the mod ships a file of the same name.
+        engine = self.recorded_engine(replaced=[TECH_DIR])
+        self.assertNotIn('zz_installed_only_tech', engine.tech)
+        self.assertNotIn('zz_installed_only_item', engine.eq_unlocks)
+        self.assertTrue(engine.tech)
+        self.assertTrue(all(path.is_relative_to(baseline.MOD) for path in engine.tech_files.values()))
+
+    def test_capture_still_verifies_under_the_loading_rule(self):
+        failures, compared = baseline.verify(json.loads(baseline.read(baseline.BASELINE)))
+        self.assertEqual([], failures)
+        self.assertGreater(compared['selections'], 0)
+
+    def test_live_catalogue_skips_a_replaced_installed_folder(self):
+        # The same rule in the resolver every start generator uses, over a stand-in installed folder.
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder)
+            (game / TECH_DIR).mkdir(parents=True)
+            (game / TECH_DIR / 'zz_installed_only.txt').write_text(
+                'technologies = { zz_installed_only_tech = { start_year = 1900 } }\n', encoding='utf-8')
+            engine = technical.Engine.__new__(technical.Engine)
+            engine.reference, engine.used, engine.replaced = game, {}, set()
+            self.assertIn('zz_installed_only_tech', engine.catalog(TECH_DIR, 'technologies')[0])
+            engine.replaced = {TECH_DIR}
+            found, files = engine.catalog(TECH_DIR, 'technologies')
+            self.assertNotIn('zz_installed_only_tech', found)
+            self.assertTrue(found)
+            self.assertTrue(all(path.is_relative_to(baseline.MOD) for path in files.values()))
 
 
 class InstalledGame(unittest.TestCase):

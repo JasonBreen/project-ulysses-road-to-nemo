@@ -193,8 +193,13 @@ class OfflineResolver(unittest.TestCase):
     """Without the installed game the baseline must fail where a live run would.
 
     It may take recorded facts only for an installed file that still loads, and
-    only when a mod definition's parent is missing from the catalogue.
+    only when the parent missing from a mod definition is one the capture
+    recorded as installed.
     """
+
+    # The folder the resolver reads each kind's definitions from.
+    FOLDERS = {'equipment': 'common/units/equipment', 'modules': 'common/units/equipment/modules',
+               'subunits': 'common/units'}
 
     @classmethod
     def setUpClass(cls):
@@ -230,14 +235,86 @@ class OfflineResolver(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertTrue(any(row['definition']['layer'] == 'installed'
                                     for row in self.recorded['items'][kind].values()))
-                value, _ = self.build(replaced=[baseline.CATALOGUE_FOLDERS[kind]])
+                value, _ = self.build(replaced=[self.FOLDERS[kind]])
                 self.assertEqual({'mod'}, {row['definition']['layer'] for row in value['items'][kind].values()})
 
     def test_parent_in_a_replaced_folder_is_not_carried(self):
         # The carried definitions are mod equipment with an installed parent. Once the
         # equipment folder is replaced that parent cannot load, so nothing excuses it.
-        with self.assertRaises(KeyError):
-            self.build(replaced=[baseline.CATALOGUE_FOLDERS['equipment']])
+        with self.assertRaisesRegex(ValueError, 'does not record as an installed definition that still loads'):
+            self.build(replaced=[self.FOLDERS['equipment']])
+
+    def rewired(self, ident, parent):
+        """An offline engine class in which one mod equipment definition names another parent."""
+        class Rewired(baseline.RecordedEngine):
+            def __init__(self, recorded):
+                super().__init__(recorded)
+                body = [node for node in self.equipment[ident] if node[0] not in ('parent', 'archetype')]
+                self.equipment[ident] = [['parent', '=', parent]] + body
+        return Rewired
+
+    def test_every_carried_parent_is_a_recorded_installed_definition(self):
+        recorded = self.recorded['installed']['inherited_definitions']['equipment']
+        engine = baseline.RecordedEngine(self.recorded)
+        _, carried = self.build()
+        for ident in carried:
+            with self.subTest(ident=ident), self.assertRaises(KeyError) as missing:
+                engine.resolve(ident, engine.equipment, engine.eq_files)
+            self.assertIn(missing.exception.args[0], recorded)
+        for parent, files in recorded.items():
+            self.assertNotIn(parent, engine.equipment, parent + ' is recorded as installed but the mod defines it')
+            self.assertTrue(files and all(name.startswith(self.FOLDERS['equipment'] + '/') for name in files))
+
+    def test_misspelt_parent_is_not_carried(self):
+        # A self-contained mod definition rewired to a parent nobody defines used to keep its recorded facts.
+        rows = self.recorded['items']['equipment']
+        _, carried = self.build()
+        ident = next(ident for ident in sorted(rows) if rows[ident]['definition']['layer'] == 'mod' and ident not in carried)
+        with self.assertRaisesRegex(ValueError, ident + ' inherits from zz_nonexistent_parent'):
+            self.build(engine=self.rewired(ident, 'zz_nonexistent_parent'))
+
+    def test_carried_definition_with_a_misspelt_parent_is_not_carried(self):
+        _, carried = self.build()
+        with self.assertRaisesRegex(ValueError, carried[0] + ' inherits from zz_nonexistent_parent'):
+            self.build(engine=self.rewired(carried[0], 'zz_nonexistent_parent'))
+
+    def test_parent_the_mod_no_longer_defines_is_not_carried(self):
+        # A deleted mod parent is missing from the catalogue too, but it was never an installed definition.
+        engine = baseline.RecordedEngine(self.recorded)
+        _, carried = self.build()
+        child, parent = next((ident, name) for ident in carried
+                             for name in [baseline.get(engine.equipment[ident], 'parent')] if name in engine.equipment)
+
+        class Deleted(baseline.RecordedEngine):
+            def __init__(self, recorded):
+                super().__init__(recorded)
+                del self.equipment[parent]
+
+        with self.assertRaisesRegex(ValueError, child + ' inherits from ' + parent):
+            self.build(engine=Deleted)
+
+    def test_capture_finds_the_installed_parent_of_a_mod_definition(self):
+        # The live half of the same rule, over stand-in installed files: a plain parent and a role duplicate.
+        with tempfile.TemporaryDirectory() as folder:
+            game = Path(folder)
+            (game / self.FOLDERS['equipment']).mkdir(parents=True)
+            (game / self.FOLDERS['equipment'] / 'zz_base.txt').write_text(
+                'equipments = { zz_base = { is_archetype = yes } zz_base_1 = { archetype = zz_base } }\n', encoding='utf-8')
+            (game / self.FOLDERS['equipment'] / 'zz_roles.txt').write_text(
+                'duplicate_archetypes = { zz_role = { archetype = zz_base } }\n', encoding='utf-8')
+            engine = technical.Engine.__new__(technical.Engine)
+            engine.reference, engine.used, engine.replaced = game, {}, set()
+            engine.equipment, engine.eq_files = engine.catalog(self.FOLDERS['equipment'], 'equipments', 'duplicate_archetypes')
+            rows = self.recorded['items']['equipment']
+            own = next(ident for ident in sorted(rows) if rows[ident]['definition']['layer'] == 'mod')
+            keep = [node for node in engine.equipment[own] if node[0] not in ('parent', 'archetype')]
+            for parent, files in (('zz_base_1', ['zz_base.txt']), ('zz_role_1', ['zz_base.txt', 'zz_roles.txt'])):
+                with self.subTest(parent=parent):
+                    engine.equipment[own] = [['parent', '=', parent]] + keep
+                    self.assertEqual((parent, [self.FOLDERS['equipment'] + '/' + name for name in files]),
+                                     baseline.installed_parent(engine, engine.equipment, engine.eq_files, own))
+            engine.equipment[own] = keep
+            self.assertIsNone(baseline.installed_parent(engine, engine.equipment, engine.eq_files, own))
 
     def test_live_catalogue_skips_a_replaced_installed_folder(self):
         # The same rule in the resolver every start generator uses, over a stand-in installed folder.

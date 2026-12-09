@@ -54,6 +54,14 @@ equipment and module unlock identifiers with
 ``tools/compatibility/research_contract.json`` when both describe the same
 installed build, and says what it skipped. These are offline checks, not the
 HOI4 engine.
+
+A consumed mod definition may inherit from an installed one, which the
+repository alone cannot resolve. The capture therefore records, under
+``installed.inherited_definitions``, each installed definition such an item
+inherits from and the installed files that definition is read from. Offline,
+the recorded facts of the item are kept only when the definition the resolver
+could not find is one of those and its files still load. A misspelt parent, or
+one the mod used to define, is an error.
 """
 import argparse
 from collections import Counter
@@ -351,6 +359,33 @@ def describe_subunit(engine, ident):
                 active=resolved.get('active'), need=sorted(key for key, _, _ in need) if isinstance(need, list) else [])
 
 
+def installed_parent(engine, definitions, files, ident):
+    """The first definition a mod item inherits from that the mod does not define.
+
+    Returns ``(identifier, installed files its resolution reads)``, or ``None`` when
+    the item resolves inside the mod. The chain is the one ``Engine.resolve``
+    follows: ``parent``, else ``archetype``. The identifier may be a designer
+    role duplicate, which has no block of its own; its files are those of the
+    duplicate declaration and of the numbered base it copies.
+    """
+    seen = set()
+    while ident in definitions and files[ident].is_relative_to(MOD):
+        if ident in seen:
+            return None
+        seen.add(ident)
+        ident = get(definitions[ident], 'parent', get(definitions[ident], 'archetype'))
+        if not isinstance(ident, str):
+            return None
+    kept, engine.used = engine.used, {}
+    try:
+        engine.resolve(ident, definitions, files)
+        read_from = sorted(name.split('/', 1)[1] for name in engine.used if name.startswith('reference/'))
+    finally:
+        kept.update(engine.used)
+        engine.used = kept
+    return ident, read_from
+
+
 KINDS = (
     # kind, engine catalogue, engine file map, describer, land test, unlock map, why a row may have no technology
     ('equipment', 'equipment', 'eq_files', describe_equipment,
@@ -362,9 +397,6 @@ KINDS = (
      'unit_unlocks', lambda row: 'active by default' if row['active'] == 'yes' else None),
 )
 DERIVED = ('technology', 'technology_layer', 'candidates', 'no_technology_reason', 'consumers')
-# The folder ``Engine`` reads each kind's definitions from. A parent definition is in the same folder.
-CATALOGUE_FOLDERS = {'equipment': 'common/units/equipment', 'modules': 'common/units/equipment/modules',
-                     'subunits': 'common/units'}
 
 
 def installed_script_references(game, mod, land):
@@ -390,7 +422,7 @@ def capture_installed(game, mod, archive):
     named = {ident for row in references.values() for ident in row['technologies']}
     version = json.loads(read(game / 'launcher-settings.json'))['rawVersion']
     return dict(note='Read from the installed game; verified only with --reference-game-root.', version=version,
-                land_files=files, definition_files={}, script_references=references,
+                land_files=files, definition_files={}, inherited_definitions={}, script_references=references,
                 script_reference_ids_missing_from_archive=sorted(named - set(by_identifier(archive))))
 
 
@@ -433,16 +465,25 @@ def build(game=None, recorded=None, carried=None):
             if ident in known:
                 try:
                     row = describe(engine, ident)
-                except KeyError:
+                except KeyError as missing:
                     # A mod definition that inherits from an installed parent cannot be
-                    # resolved without the installed game; keep its recorded facts. Only a
-                    # missing definition is excused. A cycle or an unresolved inherited
-                    # field is a ValueError and is reported, and a parent in a replaced
-                    # folder cannot load at all.
-                    if game or CATALOGUE_FOLDERS[kind] in engine.replaced:
+                    # resolved without the installed game; keep its recorded facts. That is
+                    # excused only when the definition the resolver could not find is one the
+                    # capture recorded as installed and its files still load. A cycle or an
+                    # unresolved inherited field is a ValueError and is reported as it is.
+                    if game:
                         raise
                     row = definition_facts(kind, ident)
                     if row:
+                        parent = missing.args[0]
+                        read_from = installed.get('inherited_definitions', {}).get(kind, {}).get(parent)
+                        if not read_from or not all(installed_file_loads(name, replaced=engine.replaced)
+                                                    for name in read_from):
+                            raise ValueError(
+                                '%s %s inherits from %s, which the mod does not define and %s does not record as '
+                                'an installed definition that still loads. Correct the definition, or re-capture '
+                                'with --reference-game-root if the installed game now provides it.' % (
+                                    kind, ident, parent, BASELINE.name)) from missing
                         row['definition'] = source(engine, getattr(engine, sources)[ident])
                         carried.append(ident)
             else:
@@ -467,9 +508,15 @@ def build(game=None, recorded=None, carried=None):
             rows[ident] = row
             if row['definition']['layer'] == 'installed' and game:
                 installed['definition_files'][row['definition']['file']] = digest(game / row['definition']['file'])
+            elif game:
+                inherited = installed_parent(engine, known, getattr(engine, sources), ident)
+                if inherited:
+                    installed['inherited_definitions'].setdefault(kind, {})[inherited[0]] = inherited[1]
         items[kind] = rows
     items['unknown_subunits'] = dict(sorted(unknown.items()))
     installed['definition_files'] = dict(sorted(installed['definition_files'].items()))
+    installed['inherited_definitions'] = {kind: dict(sorted(rows.items())) for kind, rows in
+                                          sorted(installed.get('inherited_definitions', {}).items())}
 
     granted = tally(consumers, 'granted', set().union(*(row['granted'] for rows in consumers.values() for row in rows)))
     tested = tally(consumers, 'tested', set().union(*(row['tested'] for rows in consumers.values() for row in rows)))

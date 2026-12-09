@@ -5,14 +5,13 @@ bare name must already be the tag's ideology name or its common/countries file n
 and an adjective marked 'existing mod text' must occur in existing localisation.
 `--check` fails when the committed file is out of date; `--report` prints the rows.
 """
-import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wp_common import LOC, MOD, REPLACE, effective, render, write_or_check  # noqa: E402
+from wp_common import LOC, MOD, REPLACE, arguments, effective, render, write_or_check  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DATA = json.loads((HERE / 'countries.json').read_text(encoding='utf-8'))
@@ -85,7 +84,7 @@ def build():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = arguments(__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()

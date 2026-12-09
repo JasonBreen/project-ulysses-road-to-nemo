@@ -4,14 +4,13 @@ Only the value between the quotes of each listed key changes. Every other byte o
 inherited file, including its BOM, comments and line endings, is preserved. `--check`
 fails when a listed key does not hold its listed value.
 """
-import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wp_common import LOC  # noqa: E402
+from wp_common import LOC, arguments  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DATA = json.loads((HERE / 'in_place_text.json').read_text(encoding='utf-8'))
@@ -45,7 +44,7 @@ def apply(check):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = arguments(__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     changed = apply(args.check)

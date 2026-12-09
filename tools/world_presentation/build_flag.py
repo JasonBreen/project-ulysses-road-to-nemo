@@ -5,13 +5,12 @@ frame and the tag letters. It copies no game or third-party art and asserts noth
 about Seterano's real flag. Output is 32-bit uncompressed bottom-up TGA, the format
 of the other flags in gfx/flags. Standard library only. `--check` fails on drift.
 """
-import argparse
 import struct
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wp_common import write_or_check  # noqa: E402
+from wp_common import arguments, write_or_check  # noqa: E402
 
 TAG = 'SET'
 FLAGS = 'mod/2985041246/gfx/flags/'
@@ -91,7 +90,7 @@ def build():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = arguments(__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     stale = write_or_check(build(), args.check)

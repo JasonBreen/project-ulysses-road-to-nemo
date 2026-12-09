@@ -4,7 +4,6 @@ Reads map/strategicregions and history/states without changing them and writes o
 English replacement file. `--check` fails when the committed file is out of date.
 `--report` prints the derivation of every caption as JSON.
 """
-import argparse
 import collections
 import json
 import re
@@ -12,7 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wp_common import ROOT, MOD, REPLACE, effective, entries, render, strip_comments, write_or_check  # noqa: E402
+from wp_common import ROOT, MOD, REPLACE, arguments, effective, entries, render, strip_comments, write_or_check  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RULES = json.loads((HERE / 'region_rules.json').read_text(encoding='utf-8'))
@@ -119,7 +118,7 @@ def build():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = arguments(__doc__)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()

@@ -11,7 +11,6 @@ tools/Validate-UlyssesReferences.ps1 counts them (focus keys; event references b
 file and line), but against effective captions, so a gap repaired by a replace/ file is
 not reported as still empty.
 """
-import argparse
 import collections
 import json
 import re
@@ -19,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wp_common import BOM, LOC, MOD, REPLACE, effective, entries, strip_comments  # noqa: E402
+from wp_common import BOM, LOC, MOD, REPLACE, arguments, effective, entries, strip_comments  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OVERRIDES = json.loads((HERE / 'text_overrides.json').read_text(encoding='utf-8'))
@@ -112,7 +111,7 @@ def reference_gaps():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = arguments(__doc__)
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()
     problems = check_files()

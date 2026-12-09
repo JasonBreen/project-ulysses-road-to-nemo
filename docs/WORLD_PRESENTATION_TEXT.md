@@ -16,6 +16,14 @@ python -B tools/world_presentation/run_checks.py
 python -B tools/world_presentation/check_text.py --report
 ```
 
+Both read the checkout's `mod/2985041246`. To check another copy of the mod,
+such as a staged payload, add `--mod-root <payload>`: every check then reads
+and compares that copy, and `tools/Test-UlyssesStatic.ps1` passes its own
+`-ModRoot` this way. The rules in `tools/world_presentation/*.json` always
+come from the checkout. `run_checks.py` ends with a self-test
+(`test_mod_root.py`) that damages a scratch copy and confirms each check
+fails on the copy and still passes on the payload it was copied from.
+
 ## How overrides are placed
 
 - A key that had no caption anywhere goes in a new file.

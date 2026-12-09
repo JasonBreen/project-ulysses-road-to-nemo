@@ -302,9 +302,15 @@ def build_decisions():
     sys.path.insert(0, str(ROOT / 'tools/usea_expansion'))
     from script import parse, walk, get
     ids = []
+    continuous = []
     for source in [MOD / 'common/national_focus/generic.txt', *sorted((MOD / 'common/continuous_focus').glob('*.txt'))]:
-        ids += [get(n, 'id') for k, n in walk(parse(source.read_text(encoding='utf-8-sig'))) if k == 'focus']
+        found = [get(n, 'id') for k, n in walk(parse(source.read_text(encoding='utf-8-sig'))) if k == 'focus']
+        (continuous if source.parent.name == 'continuous_focus' else ids).extend(found)
     idle = '\n'.join('NOT = { AND = { NOT = { has_completed_focus = ' + ident + ' } OR = { has_shine_effect_on_focus = ' + ident + ' focus_progress = { focus = ' + ident + ' progress > 0 } } } }' for ident in ids)
+    # A continuous focus is never completed, and 1.19.5 rejects its ID in
+    # has_completed_focus ("Invalid focus scripted in trigger"), so only the
+    # in-progress half of the same test is written for those IDs.
+    idle += ''.join('\nNOT = { OR = { has_shine_effect_on_focus = ' + ident + ' focus_progress = { focus = ' + ident + ' progress > 0 } } }' for ident in continuous)
     path = 'common/scripted_triggers/ac_anea.txt'
     OUT[path] += ('\n' + block('ac_anea_generic_idle', idle)).encode()
 

@@ -179,6 +179,18 @@ $startupArguments[0] = Join-Path $PSScriptRoot 'native_logs/test_native_logs.py'
 & $pythonHost (Join-Path $PSScriptRoot 'Test-NativeCompatibilityContracts.py') --mod-root $ModRoot; if ($LASTEXITCODE -ne 0) { Write-Error 'Native compatibility contract checks failed.'; exit 1 }
 # Country, strategic-region and item captions that replaced raw keys, empty values and literal "xxx".
 & $pythonHost (Join-Path $PSScriptRoot 'world_presentation/run_checks.py') --mod-root $ModRoot; if ($LASTEXITCODE -ne 0) { Write-Error 'World presentation caption checks failed.'; exit 1 }
+# Restored 1973-2004 land research tree (tools/land_program/build_era1991.py): generated
+# files, the pre-restoration capture invariant, the ledger and every land technology reference.
+foreach ($landCheck in @(
+    @{ Script = 'land_program/build_era1991.py'; Arguments = @('--check'); Reference = $false },
+    @{ Script = 'land_program/era1991_baseline.py'; Arguments = @('--check'); Reference = $true },
+    @{ Script = 'land_program/era1991_ledger.py'; Arguments = @('--check'); Reference = $false },
+    @{ Script = 'Test-LandTreeReferences.py'; Arguments = @('--mod-root', $ModRoot); Reference = $true }
+)) {
+    $landArguments = @((Join-Path $PSScriptRoot $landCheck.Script)) + $landCheck.Arguments
+    if ($ReferenceGameRoot -and $landCheck.Reference) { $landArguments += @('--reference-game-root', $ReferenceGameRoot) }
+    & $pythonHost @landArguments; if ($LASTEXITCODE -ne 0) { Write-Error "Restored land tree check failed: $($landCheck.Script)"; exit 1 }
+}
 
 Write-Output 'Usean Continental War: offline transition and content checks'
 & $pythonHost (Join-Path $PSScriptRoot 'Test-ContinentalWar.py') --mod-root $ModRoot

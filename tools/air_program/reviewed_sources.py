@@ -52,6 +52,7 @@ def reviewed_updates():
     # The original preserved hash is retained; only the explicitly chained tip changes.
     files[CAMPAIGN]={**previous,'new_sha256':row['new_sha256']}
     files[PWI] = validate_pwi_layout((ROOT/PWI).read_text(encoding='utf-8-sig'))
+    files[LAND_BRIDGE] = validate_land_bridge((ROOT/LAND_BRIDGE).read_text(encoding='utf-8-sig'))
     receipt=json.loads((HERE/'reviewed_native_syntax_updates.json').read_text())
     if receipt['schema'] != 1 or set(receipt['files']) != NATIVE_SYNTAX_FILES:
         raise ValueError('Unexpected native syntax receipt scope')
@@ -142,6 +143,35 @@ def validate_pwi_layout(text):
     if hashlib.sha256(source.encode()).hexdigest() != PWI_LAYOUT_UPDATE['new_sha256']:
         raise ValueError('PWI layout source digest changed')
     return dict(PWI_LAYOUT_UPDATE)
+
+
+# Land tree restoration (tools/land_program/build_era1991.py, static, 28 November 2026).
+# The tracked-artillery bridge of the 2006 land programme required the installed game's
+# artillery2. The mod now ships its own artillery.txt from the archive's 1973-2004 tree,
+# which has no such node, so tools/land_program/land_content.py names the archive's
+# artillery_tech_2 instead. Retain the original air/naval capture and admit only that
+# one identifier, in the allow trigger and the dependency of ac_land_tracked_artillery_2006.
+LAND_BRIDGE = 'mod/2985041246/common/technologies/ac_land_program.txt'
+LAND_BRIDGE_UPDATE = {
+    'old_sha256': 'f4edb2262e2ac9dda115b7700411fe60ba357d75aa77af184f682a8733635daa',
+    'new_sha256': '123b9656fb166af5d994936229494ccb975fe06effbec80f71655c2d0dda3285',
+}
+
+
+def validate_land_bridge(text):
+    """Prove every byte outside the reviewed foundation identifier is preserved."""
+    source = text.replace('\r\n', '\n')
+    word = r'(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])'
+    if len(re.findall(word % 'artillery_tech_2', source)) != 2 or re.search(word % 'artillery2', source):
+        raise ValueError('Land bridge must name artillery_tech_2 exactly twice and artillery2 nowhere')
+    if 'has_tech = artillery_tech_2' not in source or 'artillery_tech_2 = 1' not in source:
+        raise ValueError('Land bridge must keep one allow trigger and one dependency on the foundation')
+    restored = re.sub(word % 'artillery_tech_2', 'artillery2', source)
+    if hashlib.sha256(restored.encode()).hexdigest() != LAND_BRIDGE_UPDATE['old_sha256']:
+        raise ValueError('Land programme source differs beyond the reviewed foundation')
+    if hashlib.sha256(source.encode()).hexdigest() != LAND_BRIDGE_UPDATE['new_sha256']:
+        raise ValueError('Land bridge source digest changed')
+    return dict(LAND_BRIDGE_UPDATE)
 
 
 # Native playtest N007 and N008 (docs/evidence/native-belka-20261108/BUGS.md).

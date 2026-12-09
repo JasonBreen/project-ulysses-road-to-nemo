@@ -21,6 +21,9 @@ class Family:
     description:str
 
 
+# The tracked-artillery bridge stood on the installed game's artillery2. The restored
+# 1973-2004 tree has no such node, and a hidden anchor cannot be researched, so the
+# bridge stands on artillery_tech_2, the second step of the archive's own artillery line.
 FAMILIES=(
  Family('infantry','Infantry Systems','Service Rifle',('infantry_weapons','infantry_tech'),('infantry_weapons2',),
         'Revised sights, ammunition handling and maintainable weapon assemblies improve the infantry equipment that must be manufactured and delivered. Better performance carries higher industrial and material costs.'),
@@ -28,7 +31,7 @@ FAMILIES=(
         'Protected troop carriers combine improved survivability with more reliable running gear. Existing mechanized formations can use the new equipment; production, fuel and replacement requirements remain physical costs.'),
  Family('mbt','Battle Platforms','Battle Platform',('armor','cat_modern_armor'),('basic_machine_tools','ac_land_mobility_2006'),
         'A conventional battle platform combines protection, a stabilized gun and a serviceable power train. Manufacture the eligible complete vehicle or create a researched modular design; neither route supplies free tanks.'),
- Family('tracked_artillery','Tracked Fire Support','Tracked Fire Support',('armor','artillery'),('artillery2','ac_land_mbt_2006'),
+ Family('tracked_artillery','Tracked Fire Support','Tracked Fire Support',('armor','artillery'),('artillery_tech_2','ac_land_mbt_2006'),
         'Tracked artillery exchanges some protection and assault capability for sustained fire support. The vehicle, gun and ammunition chain require separate industrial capacity; this is conventional artillery, without strategic-weapon effects.'),
  Family('support','Combat Services','Service Workshop Set',('support_tech','engineers_tech'),('tech_support','tech_engineers2'),
         'Maintainable engineering and workshop equipment supports field repairs and prepared positions. New equipment must reach the units, while trained engineering and maintenance practices improve their limited support capabilities.'),

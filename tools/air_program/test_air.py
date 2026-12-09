@@ -28,7 +28,7 @@ def ids(nodes):return {k for k,_,_ in nodes}
 def read(path):return parse(path.read_text(encoding='utf-8-sig'))
 def digest(path):return hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
 sys.path.append(str(ROOT/'tools/air_program'))
-from reviewed_sources import reviewed_updates,validate_outcome,reviewed_ucw_updates,validate_hosting,validate_pwi_layout,PWI,validate_native_syntax,NATIVE_SYNTAX_FILES
+from reviewed_sources import reviewed_updates,validate_outcome,reviewed_ucw_updates,validate_hosting,validate_pwi_layout,PWI,validate_native_syntax,NATIVE_SYNTAX_FILES,validate_land_bridge,LAND_BRIDGE
 
 
 class Captured(unittest.TestCase):
@@ -193,6 +193,27 @@ class Definitions(Captured):
             with self.subTest(source=mutated[-80:]):
                 with self.assertRaises(ValueError):validate_pwi_layout(mutated)
         result=subprocess.run([sys.executable,'-B','tools/build_peace_we_inherit.py','--check'],cwd=ROOT,capture_output=True,text=True)
+        self.assertEqual(0,result.returncode,result.stdout+result.stderr)
+
+    def test_land_bridge_receipt_admits_only_the_reviewed_foundation(self):
+        source=(ROOT/LAND_BRIDGE).read_text(encoding='utf-8-sig')
+        row=validate_land_bridge(source)
+        self.assertEqual(row,reviewed_updates()[LAND_BRIDGE])
+        self.assertEqual(row,validate_land_bridge(source.replace('\n','\r\n')))
+        # The original protected capture is still the start of the chain.
+        self.assertEqual(json.loads((HERE/'preserved_sources.json').read_text())['sources'][LAND_BRIDGE],row['old_sha256'])
+        mutations=[
+            source.replace('artillery_tech_2 = 1','artillery_tech_4 = 1'),
+            source.replace('has_tech = artillery_tech_2','has_tech = artillery2'),
+            source.replace('has_tech = artillery_tech_2','has_tech = artillery_tech_2\n\t\t\thas_tech = artillery_tech_2'),
+            source+'\nunreviewed_owner = { }\n',
+            source.replace('research_cost = ','research_cost = 1',1),
+        ]
+        for mutated in mutations:
+            with self.subTest(source=mutated[-80:]):
+                self.assertNotEqual(source,mutated)
+                with self.assertRaises(ValueError):validate_land_bridge(mutated)
+        result=subprocess.run([sys.executable,'-B','tools/land_program/build.py','--check'],cwd=ROOT,capture_output=True,text=True)
         self.assertEqual(0,result.returncode,result.stdout+result.stderr)
 
     def test_campaign_owner_delta_preserves_all_other_functions_and_canonical_output(self):

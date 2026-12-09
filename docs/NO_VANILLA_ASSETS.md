@@ -87,3 +87,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\Validate-NoVanillaAssets.p
 ```
 
 The check fails on any exact installed-reference match that was not already present in the baseline, fails if an inherited visible/audio asset remains even when it was renamed, and fails on missing or absolute installed-game references. It allows the documented engine/config `map/positions.txt` match. The current authorized-reference result is `InheritedVanillaMatches=13`, `NewVanillaMatches=0`, `PathIndependentVanillaMatches=0`, and `Warnings=0`. The 13 inherited matches are the 12 listed text/config files plus the retained engine/config `map/positions.txt`; all are present in the immutable baseline. This does not prove that the game parses or runs the mod.
+
+## Mod placeholder art awaiting replacement
+
+These files are original placeholder pictures made by committed scripts. They
+copy no HOI4 or third-party art, but they are not finished artwork and each
+needs a real Strangereal-authored replacement.
+
+| File | Made by | Why it exists | Needs |
+| --- | --- | --- | --- |
+| `gfx/flags/SET.tga` (82x52), `gfx/flags/medium/SET.tga` (41x26), `gfx/flags/small/SET.tga` (10x7) | `python -B tools/world_presentation/build_flag.py` | Seterano (`SET`) had no flag file in any size, so the engine had nothing to show for a selectable 1991 country. The picture is a grey striped field with the letters `SET` and the word `PLACEHOLDER`; the smallest size shows the stripes only. | An authored Seterano flag in all three sizes. No design is asserted by the placeholder. |

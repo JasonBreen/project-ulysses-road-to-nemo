@@ -332,6 +332,78 @@ class Repository(unittest.TestCase):
         self.assertEqual({}, closed, 'a land programme foundation is a hidden anchor')
 
 
+class Generator(unittest.TestCase):
+    """What ``build_era1991.py`` says about a node, and when it calls an output stale."""
+
+    @classmethod
+    def setUpClass(cls):
+        import build_era1991
+        cls.build = build_era1991
+        cls.loc = {'zz_unit': ('zz_l_english.yml', 1, 'Stand-In Unit')}
+
+    def describe(self, *stats):
+        return self.build.sentence('zz_node', [['zz_unit', '=', [list(stat) for stat in stats]]], self.loc)
+
+    def test_a_lowered_stat_is_not_described_as_improved(self):
+        self.assertEqual('Raises the soft attack and breakthrough and lowers the reliability and speed of Stand-In Unit.',
+                         self.describe(('reliability', '=', '-0.05'), ('soft_attack', '=', '0.05'),
+                                       ('maximum_speed', '=', '-0.1'), ('breakthrough', '=', '0.05')))
+        self.assertEqual('Lowers the supply use of Stand-In Unit.', self.describe(('supply_consumption', '=', '-0.1')))
+        self.assertEqual('Raises the armour of Stand-In Unit.', self.describe(('armor_value', '=', '0.1')))
+
+    def test_terrain_and_unnamed_stats_follow_their_signs(self):
+        terrain = lambda amount: ('forest', '=', [['attack', '=', amount]])
+        self.assertEqual('Raises the speed and terrain handling of Stand-In Unit.',
+                         self.describe(('maximum_speed', '=', '0.1'), terrain('0.05')))
+        self.assertEqual('Raises the speed and lowers the terrain handling of Stand-In Unit.',
+                         self.describe(('maximum_speed', '=', '0.1'), terrain('-0.05')))
+        self.assertEqual('Lowers the performance of Stand-In Unit.', self.describe(('zz_unnamed_stat', '=', '-1')))
+        self.assertEqual('Changes the performance of Stand-In Unit.',
+                         self.describe(('zz_unnamed_stat', '=', '-1'), ('soft_attack', '=', '1')))
+        # A stat written without "=" has no amount to read, so nothing is called a rise.
+        self.assertEqual('Changes the performance of Stand-In Unit.',
+                         self.describe(('soft_attack', '=', '0.05'), ('hard_attack', None, None), ('0.05', None, None)))
+        # Raised for one unit and lowered for another is neither.
+        self.assertEqual('Changes the speed of Stand-In Unit.', self.build.sentence('zz_node', [
+            ['zz_unit', '=', [['maximum_speed', '=', '0.1']]], ['zz_unit', '=', [['maximum_speed', '=', '-0.1']]]], self.loc))
+
+    def test_shipped_descriptions_match_the_signs_in_the_shipped_technologies(self):
+        # Read from the files on disk, not from the generator: a stat a description says is
+        # raised is above zero wherever the technology sets it, and one it says is lowered is below.
+        words = {word: stat for stat, word in era1991_content.STAT_WORDS.items()}
+        loc = self.build.localisation()
+        raised = lowered = 0
+        for name in LAND_FILES:
+            for ident, body in baseline.technology_bodies(MOD / TECH_DIR / name):
+                text = loc.get(ident + '_desc', ('', 0, ''))[2]
+                signs = {}
+                for key, _, value in body:
+                    if isinstance(value, list) and key not in baseline.TECH_BLOCKS:
+                        for stat, _, amount in value:
+                            if isinstance(amount, str):
+                                signs.setdefault(stat, set()).add(float(amount) > 0)
+                self.assertNotRegex(text, r'(?i)\bimproves the\b', ident)
+                for verb, listed in re.findall(r'(?i)\b(raises|lowers) the (.*?)(?= and (?:lowers|changes) the | of )', text):
+                    for word in re.split(r', | and ', listed):
+                        if word in words:
+                            self.assertEqual({verb.lower() == 'raises'}, signs.get(words[word]), '%s: %s' % (ident, text))
+                            raised += verb.lower() == 'raises'
+                            lowered += verb.lower() == 'lowers'
+        self.assertGreater(raised, 30)
+        self.assertGreaterEqual(lowered, 3)
+
+    def test_line_endings_alone_do_not_make_an_output_stale(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / 'tools') as folder:
+            path = Path(folder) / 'zz_l_english.yml'
+            path.write_bytes(b'l_english:\r\n key:0 "value"\r\n')
+            stale = lambda data: self.build.stale_targets([(path, data)])
+            self.assertEqual([], stale(b'l_english:\r\n key:0 "value"\r\n'))
+            self.assertEqual([], stale(b'l_english:\n key:0 "value"\n'))
+            self.assertEqual([path.relative_to(ROOT).as_posix()], stale(b'l_english:\n key:0 "other"\n'))
+            self.assertEqual([(Path(folder) / 'missing.yml').relative_to(ROOT).as_posix()],
+                             self.build.stale_targets([(Path(folder) / 'missing.yml', b'')]))
+
+
 class OfflineResolver(unittest.TestCase):
     """The resolver applies the descriptor loading rule to the installed files it reads.
 

@@ -294,6 +294,8 @@ Every land identifier that at least one of the 69 files in `history/countries` g
 
 New keys are in `localisation/english/replace/ac_land_era1991_l_english.yml`; the `replace` folder is needed because the installed game defines some of the same keys. No new key repeats one the mod already has. The archive's own research file, `localisation/english/replace/pu_research_l_english.yml`, is in that folder as well, and one file there cannot be relied on to override another, so the generator sets 63 values in that file in place: 15 blank names and 48 placeholder descriptions. It leaves every other line alone.
 
+A description the generator writes restates the node's script and nothing else. A stat is said to be raised or lowered by the sign of its amount, and "changes" is used when one stat goes both ways or the script gives no amount to read. The words do not say whether a change helps. The archive writes a stat line without `=` in `support_modules_2`. The generated file carries each such line as the archive has it, the description of that node says only that performance changes, and whether the engine applies the line has not been tested.
+
 Provisional gameplay names (not archive text):
 
 | Key | Name |

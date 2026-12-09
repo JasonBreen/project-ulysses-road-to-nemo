@@ -384,8 +384,24 @@ def english_list(words):
     return words[0] if len(words) == 1 else ', '.join(words[:-1]) + ' and ' + words[-1]
 
 
+def direction(amounts):
+    """The verb for a set of script amounts: all above zero, all below, or anything else."""
+    signs = set()
+    for amount in amounts:
+        try:
+            number = float(amount)
+        except (TypeError, ValueError):
+            return 'changes'
+        signs.add((number > 0) - (number < 0))
+    return {frozenset({1}): 'raises', frozenset({-1}): 'lowers'}.get(frozenset(signs), 'changes')
+
+
 def sentence(ident, body, loc):
-    """One plain sentence that restates what a node does; no claim beyond its script."""
+    """One plain sentence that restates what a node does; no claim beyond its script.
+
+    A stat is said to be raised or lowered, by the sign of its amount. The words do
+    not say whether that is good: a lower supply use helps, a lower speed does not.
+    """
     label = lambda key: loc[key][2] if key in loc and loc[key][2].strip() and '$' not in loc[key][2] else None
     clauses = []
     equipment = [label(token) for token in names_in(body, 'enable_equipments')]
@@ -400,22 +416,32 @@ def sentence(ident, body, loc):
         clauses.append('unlocks designer modules')
     if block(body, 'enable_building'):
         clauses.append('raises a building limit')
-    stats, terrain, targets = [], False, []
+    stats, terrain, targets = [], [], []
     for key, _, value in body:
         if isinstance(value, list) and key not in baseline.TECH_BLOCKS:
             targets.append(label(key))
             for stat, _, amount in value:
                 if isinstance(amount, list):
-                    terrain = True
+                    terrain += [number for _, _, number in amount] or [None]
                 else:
-                    stats.append(content.STAT_WORDS.get(stat))
+                    stats.append((content.STAT_WORDS.get(stat), amount))
     if targets:
         who = english_list([name for name in targets if name]) if all(targets) else 'the units it covers'
-        what = [word for word in stats if word]
-        if len(what) != len(stats):
-            what = []
-        gains = ([english_list(what)] if what else [] if terrain else ['performance']) + (['terrain handling'] if terrain else [])
-        clauses.append('improves the %s of %s' % (' and '.join(gains), who))
+        changes = {}
+        if stats and all(word for word, _ in stats):
+            # One verb per stat: raised for one unit and lowered for another reads as "changes".
+            amounts = {}
+            for word, amount in stats:
+                amounts.setdefault(word, []).append(amount)
+            for word in amounts:
+                changes.setdefault(direction(amounts[word]), []).append(word)
+            changes = {verb: [english_list(words)] for verb, words in changes.items()}
+        elif stats or not terrain:
+            changes[direction(amount for _, amount in stats)] = ['performance']
+        if terrain:
+            changes.setdefault(direction(terrain), []).append('terrain handling')
+        clauses.append(' and '.join('%s the %s' % (verb, ' and '.join(changes[verb]))
+                                    for verb in ('raises', 'lowers', 'changes') if verb in changes) + ' of ' + who)
     country = [content.MODIFIER_WORDS[key] for key, _, value in body
                if isinstance(value, str) and key not in baseline.TECH_SCALARS]
     if country:
@@ -683,6 +709,17 @@ def manifest(files, state):
                 filled=state['filled'], placeholders_left=state['placeholders_left'], counts=counts(state))
 
 
+def stale_targets(targets):
+    """Repository-relative names of the (path, bytes) targets whose file is missing or differs.
+
+    Line endings are not a difference. The archive localisation file is filled in place
+    and keeps the line endings it has on disk, so both sides are compared as LF.
+    """
+    unix = lambda data: data.replace(b'\r\n', b'\n')
+    return [path.relative_to(ROOT).as_posix() for path, data in targets
+            if not path.exists() or unix(path.read_bytes()) != unix(data)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--check', action='store_true', help='fail when an output is stale')
@@ -691,8 +728,7 @@ def main():
     files = dict(files)
     record = (json.dumps(manifest(files, state), indent=2) + '\n').encode('utf-8')
     targets = [(MOD / name, data) for name, data in files.items()] + [(MANIFEST, record)]
-    stale = [path.relative_to(ROOT).as_posix() for path, data in targets
-             if not path.exists() or path.read_bytes().replace(b'\r\n', b'\n') != data]
+    stale = stale_targets(targets)
     if args.check:
         if stale:
             raise SystemExit('build_era1991: stale outputs, run tools/land_program/build_era1991.py:\n  ' + '\n  '.join(stale))

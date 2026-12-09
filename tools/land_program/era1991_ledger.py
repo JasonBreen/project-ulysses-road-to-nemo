@@ -271,6 +271,17 @@ def render():
     out.append('')
 
     filled = state['filled']
+    # Unit blocks with a stat line that has no "=": the description cannot name a direction for these.
+    unreadable = sorted(ident for ident, body in bodies.items()
+                        if any(isinstance(value, list) and key not in baseline.TECH_BLOCKS
+                               and any(operator is None for _, operator, _ in value) for key, _, value in body))
+    wording = ('A description the generator writes restates the node\'s script and nothing else. A stat is said to '
+               'be raised or lowered by the sign of its amount, and "changes" is used when one stat goes both ways '
+               'or the script gives no amount to read. The words do not say whether a change helps. ')
+    wording += ('The archive writes a stat line without `=` in %s. The generated file carries each such line as the '
+                'archive has it, the description of that node says only that performance changes, and whether the '
+                'engine applies the line has not been tested.' % codes(unreadable)
+                if unreadable else 'No node has a stat line without `=`.')
     out += ['## Localisation', '',
             'New keys are in `localisation/english/replace/ac_land_era1991_l_english.yml`; the `replace` folder is '
             'needed because the installed game defines some of the same keys. No new key repeats one the mod already '
@@ -279,6 +290,7 @@ def render():
             '%d values in that file in place: %d blank names and %d placeholder descriptions. It leaves every other '
             'line alone.' % (
                 len(filled), numbers['names_filled'], numbers['descriptions_filled']), '',
+            wording, '',
             'Provisional gameplay names (not archive text):', '']
     out += table(('Key', 'Name'), [(code(ident), name) for ident, name in content.PROVISIONAL_NAMES.items()])
     out += ['', 'Placeholder descriptions replaced in place: %s.' % codes(key for key in filled if key.endswith('_desc')), '',

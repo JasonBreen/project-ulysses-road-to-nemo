@@ -13,7 +13,7 @@ try {
         New-Item -ItemType Directory -Path (Join-Path $root 'common') -Force | Out-Null
     }
 
-    $descriptor = "version=`"0.3-dev`"`nname=`"Fixture`"`nsupported_version=`"1.19.*`"`n"
+    $descriptor = "version=`"0.3-dev`"`nname=`"Fixture`"`nsupported_version=`"1.20.*`"`n"
     [IO.File]::WriteAllText((Join-Path $fixture '2985041246.mod'), $descriptor, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $mod 'descriptor.mod'), $descriptor, [Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText((Join-Path $mod 'ProjectUlysses.mod'), $descriptor, [Text.UTF8Encoding]::new($false))

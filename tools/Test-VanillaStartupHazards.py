@@ -39,6 +39,7 @@ BLANKED = (
     "14_sea_on_actions.txt",
     "15_mun_on_actions.txt",
     "16_taog_on_actions.txt",
+    "17_ttbe_on_actions.txt",
 )
 # Vanilla on_actions the mod cuts down to general mechanics (commander wounds,
 # doctrine effects, operative handling). They must stay free of startup setup,

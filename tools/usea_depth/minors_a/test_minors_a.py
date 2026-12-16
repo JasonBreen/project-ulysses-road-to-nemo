@@ -314,14 +314,17 @@ class MinorsA(unittest.TestCase):
         self.assertEqual("date > 1996.4.19", C.ERAS["ulysses"])
         self.assertEqual("date > 1999.7.7", C.ERAS["impact"])
 
-    def test_events_are_long_form_with_a_source_line(self):
+    def test_events_are_long_form_with_a_ledger_layer(self):
         events = text(build.FILES["events"])
         keys = re.findall(r"desc = (ac_ud_mina\.\d+\.d)", events)
         self.assertGreaterEqual(len(keys), 80)
         for key in keys:
             body = self.own_loc[key].replace("\\n", "\n").replace('\\"', '"')
             self.assertEqual([], seams.event_problems(body), key)
-            self.assertTrue(body.rsplit("\n\n", 1)[-1].startswith("Provisional gameplay"), key)
+            self.assertFalse(seams.has_layer_line(body), key)
+        ledger = (seams.ROOT / "docs/usea_depth/MINORS_A.md").read_text(encoding="utf-8")
+        for key in keys:
+            self.assertRegex(ledger, r"\| `%s` \| [^\n]*\| provisional gameplay \|" % re.escape(key[:-2]), key)
         for picture in re.findall(r"picture = (\w+)", events):
             self.assertTrue(picture.startswith("GFX_ac_ud_event_"), picture)
 

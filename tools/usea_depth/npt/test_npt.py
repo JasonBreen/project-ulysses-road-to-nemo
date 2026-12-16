@@ -261,7 +261,7 @@ class Localisation(unittest.TestCase):
 
 
 class Events(unittest.TestCase):
-    def test_long_form_text_and_layer_line(self):
+    def test_long_form_text_without_layer_line(self):
         loc = localisation()
         events = [v for k, _, v in parse(text("events")) if k == "country_event"]
         self.assertEqual(len(n.EVENTS), len(events))

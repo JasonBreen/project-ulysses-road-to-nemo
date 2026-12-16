@@ -741,12 +741,12 @@ By evening the Erusean government had confirmed it. Its armies have crossed into
 
 San Salvacion has belonged to Central Usea's treaty organization since 1991. Within hours, the alliance's emergency lines are ringing in every member capital. The war is continental from its first day.
 
-Radio stations across Usea have interrupted their programming. In the cities, people queue for petrol and tinned food. Many of them remember the fragments falling four years ago, and most assumed the sky had already done the worst it could do to them.
+Radio stations across Usea have interrupted their programming. In the cities, people queue for petrol and tinned food. Many of them remember the fragments falling, and most assumed the sky had already done the worst it could do to them.
 
-It is the summer of 2003. Somewhere over the desert, the first railgun round of the war is already in the air.""",
+Nobody can say yet how long it will last. Somewhere over the desert, the first railgun round of the war is already in the air.""",
     25: """It was signed in a conference hall that still had tape across its cracked windows from the fragment season.
 
-After three years of quarrels over refugees, credit and the custody of Stonehenge, Erusea and its neighbours have agreed a continental accord. Erusea renounces the use of force over the Ulysses fallout. The treaty powers commit to a shared refugee system and a reconstruction fund that Farbanti will help to administer. The railgun battery stays where it is, under an international commission with Erusean members.
+After years of quarrels over refugees, credit and the custody of Stonehenge, Erusea and its neighbours have agreed a continental accord. Erusea renounces the use of force over the Ulysses fallout. The treaty powers commit to a shared refugee system and a reconstruction fund that Farbanti will help to administer. The railgun battery stays where it is, under an international commission with Erusean members.
 
 Nobody in the hall pretended to like everyone else. The newspapers in every capital have found something to complain about. But the armies that were massing along the San Salvacion frontier are going back to their barracks, and the camps at the crossings are, for the first time in years, getting smaller.
 
@@ -806,7 +806,7 @@ The Erusean command, which has spent a year holding a continent with an army bui
 
 ISAF destroyed Stonehenge on 2 April 2005. Seven of its eight railguns are wreckage. The strike crews who came back from the desert do not say much about it, except that the flight home was the quietest any of them can remember.
 
-The weapon was built to protect Usea from Ulysses, under an international project that was meant to belong to everyone. It has ended as a ruin, after two years of being turned against the people it was built for. Allied commanders note that Erusea has lost its shield in the sky. The engineers who designed the battery are less ready to celebrate.""",
+The weapon was built to protect Usea from Ulysses, under an international project that was meant to belong to everyone. It has ended as a ruin, after a war spent turned against the people it was built for. Allied commanders note that Erusea has lost its shield in the sky. The engineers who designed the battery are less ready to celebrate.""",
     45: """The request came through a neutral embassy, written in the formal language of surrender negotiations without using the word.
 
 Erusea proposes an armistice along the current front lines. Its envoys say that the war has cost both sides more than either can afford, and that the continent needs reconstruction more than it needs a victor. They offer to stop where the armies stand and to talk about everything else afterwards.
@@ -874,7 +874,7 @@ The mail goes out on the hospital ships. Some of the letters will reach home bef
 
 Nobody in Usea is quite sure how to celebrate that. There are no parades for a war that did not happen, no medals for the armies that went home, no memorials for the dead who are still alive. The newspapers have run their anniversary pieces, and most of them read like weather reports: calm, continuing, with a chance of trouble in the south.
 
-At the border crossings, the camps are half empty now. Some of the families who lived in them for three years have gone home to the cratered interior. Others have stayed, and the tents have turned into houses, and the houses have turned into streets with names.
+At the border crossings, the camps are half empty now. Some of the families who lived in them through the fragment years have gone home to the cratered interior. Others have stayed, and the tents have turned into houses, and the houses have turned into streets with names.
 
 At Stonehenge, the international commission held its annual inspection. The report is four pages long and says the guns are clean, the crews are rested, and the sky is empty. One of the inspectors added a line by hand at the bottom: "May it be this boring forever." """,
     82: """The armistice line runs through farmland, mostly. In places it runs through villages, and in one place it runs through a churchyard.
@@ -911,14 +911,14 @@ On North Point, the staff officers planning the return to the continent read the
 
 The Tango Line was meant to keep the allies on the coast. It held until 28 February 2005, when ISAF took Istas Fortress and broke through. Allied columns are moving into country that has not seen allied uniforms since the war began.
 
-In the first village past the line, an old man stood at the roadside holding a flag he had kept in a drawer for two years. It was the wrong flag, the flag of a country that was not part of the alliance at all. The soldiers waved at him anyway.""",
+In the first village past the line, an old man stood at the roadside holding a flag he had kept in a drawer since the occupation began. It was the wrong flag, the flag of a country that was not part of the alliance at all. The soldiers waved at him anyway.""",
     74: """They came out through the desert at night, families and all.
 
 "Transport is wheels up. All passengers accounted for. Including the kids."
 
-On 14 March 2005 the Stonehenge engineers and their families escaped Erusean custody. The men and women who built the railguns to save the world from Ulysses had spent two years watching their work shoot down aircraft. They are out of Erusean hands now.
+On 14 March 2005 the Stonehenge engineers and their families escaped Erusean custody. The men and women who built the railguns to save the world from Ulysses had spent the war watching their work shoot down aircraft. They are out of Erusean hands now.
 
-One of them asked the debriefing officer whether the battery had been destroyed yet. When he was told it had, he nodded for a long time and did not say anything else.""",
+One of them asked the debriefing officer whether the battery was still firing. When the officer told him it was, he nodded for a long time, then asked for a pencil and a map of the site.""",
     75: """A second front has opened in the north.
 
 "Beachhead secure. Ice Creek is ours. Tell the south they've got company."
@@ -930,7 +930,7 @@ In the north, the landing craft brought tinned food and medical crates along wit
 
 "This is San Salvacion radio. We are back on the air. We are back."
 
-The capital was liberated on 10 July 2005, two years after the Erusean columns crossed the border. The country where the war began is the first to see it end. In the streets, people are painting over occupation slogans with whatever colour they can find, and some of them have chosen pink.
+The capital was liberated on 10 July 2005, and the occupation is over. The country where the war began is the first to see it end. In the streets, people are painting over occupation slogans with whatever colour they can find, and some of them have chosen pink.
 
 The station's first song after the announcement was an old dance tune that had been banned since 2003. It played three times in a row before anyone thought to change the record.""",
     77: """The Whiskey Corridor has been breached.
@@ -939,7 +939,7 @@ The station's first song after the announcement was an old dance tune that had b
 
 The corridor gave way on 15 August 2005. The road toward Farbanti is open, and the Erusean units that held the corridor are falling back toward the city.
 
-In the cockpits, the voices on the radio are louder than they have been for two years. In the staff tents, the officers are quieter. They know that the closer an army gets to a capital, the harder the capital fights.""",
+In the cockpits, the voices on the radio are louder than they have been since the war began. In the staff tents, the officers are quieter. They know that the closer an army gets to a capital, the harder the capital fights.""",
 })
 
 

@@ -148,6 +148,7 @@ Everything else is provisional gameplay or mod provenance, and is labelled as su
 
 - Branch openers, political turns and era transitions fire long-form events.
 - Each one has at least three paragraphs and 180 words, carries no source-layer line in player text (the layer and citation go in the package ledger; see `docs/WRITING_STYLE.md`), and uses no curly quotes. Build them with `seams.event_text()` and check them with `seams.event_problems()`.
+- Focus, idea, decision and office text follows the same rule. Every loc writer passes its values through `strip_layer_notes()` (`tools/player_text.py`, re-exported by `seams`) as a backstop, and `tools/Test-WritingStyle.py` fails if a label reaches the localisation. The package ledger keeps each row's layer.
 
 **Other rules.**
 

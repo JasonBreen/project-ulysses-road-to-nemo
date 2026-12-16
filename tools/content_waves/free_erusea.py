@@ -350,11 +350,11 @@ def owner():
                           "set_country_flag = { flag = ac_fe_crisis_cooldown days = 365 }\ncountry_event = { id = ac_fe.2 days = 1 }"))))
 
     idea("ac_fe_pressure_severe", "Free Erusea: Severe Insurrection Pressure",
-         "Provisional prolonged route: the insurrection is stopping ordinary administration in several districts. Pressure: [?ac_fe_pressure|0]/100. Values and thresholds are provisional gameplay.", TIERS[0][2])
+         "In several districts the insurrection has stopped ordinary government altogether. Clerks sleep in their offices, and the mail goes out under armed escort. Pressure: [?ac_fe_pressure|0]/100.", TIERS[0][2])
     idea("ac_fe_pressure_active", "Free Erusea: Active Insurrection",
-         "Free Erusea's armed insurrection disrupts services and threatens officials, but the government still functions. Pressure: [?ac_fe_pressure|0]/100. Values and thresholds are provisional gameplay.", TIERS[1][2])
+         "Free Erusea's armed insurrection disrupts services and threatens officials, but the government still functions. Most mornings, most offices open. Pressure: [?ac_fe_pressure|0]/100.", TIERS[1][2])
     idea("ac_fe_pressure_low", "Free Erusea: Residual Insurrection",
-         "Provisional prolonged route: incidents continue, but the government's offices are open and its services reach most districts. Pressure: [?ac_fe_pressure|0]/100. Values and thresholds are provisional gameplay.", TIERS[2][2])
+         "Incidents continue, but the government's offices are open and its services reach most districts. The graffiti on the post office walls is a year old now. Pressure: [?ac_fe_pressure|0]/100.", TIERS[2][2])
     idea("ac_fe_emergency_administration", "Administrative Emergency",
          "Emergency powers concentrate decisions in the cabinet for six months. Responses are faster; ordinary politics and consumer supply pay for it.",
          {"political_power_gain": -0.15, "consumer_goods_factor": 0.02, "army_org_factor": 0.02})
@@ -367,21 +367,21 @@ def owner():
 
     loc.update({
         "ac_fe.1.t": "The Free Erusea Insurrection",
-        "ac_fe.1.d": "Free Erusea has begun an armed insurrection in Erusea, a year after the provisional government was established under ISAF oversight.\n\nThe ACES Chronicle records both the outbreak and the insurrection's defeat by Mobius 1 on 26 September 2006 (2006 / 09.26). In this campaign that defeat follows Central Usea's response. A prolonged insurrection, if the response is not sent, is provisional gameplay. Neither route creates a new state, border or country.",
+        "ac_fe.1.d": "Free Erusea has begun an armed insurrection in Erusea, a year after the provisional government was established under ISAF oversight.\n\nThe first reports arrive on the night shift: a district office burned, a convoy stopped on a mountain road, leaflets in the morning markets calling the provisional government a puppet of its conquerors. The cabinet in Farbanti had been expecting something like this. It had hoped it would take longer.\n\nWhether it ends quickly or drags on for years may depend on how fast Central Usea answers.",
         "ac_fe.1.a": "The provisional government and its partners must answer it.",
         "ac_fe.5.t": "Free Erusea Takes Up Arms",
-        "ac_fe.5.d": "Free Erusea has begun an armed insurrection in Erusea. The ISAF can answer at once: the ACES Chronicle records that Mobius 1 defeated the insurrection on 26 September 2006 (2006 / 09.26).\n\nThe federation may instead leave the response to Erusea's provisional government. This campaign treats that as a provisional alternative in which the insurrection lasts longer and the provisional government carries the burden.",
+        "ac_fe.5.d": "Free Erusea has begun an armed insurrection in Erusea, and the provisional government is asking, carefully, what ISAF intends to do about it.\n\nThe allied command can answer at once and send Mobius 1. Or the federation can leave the response to Farbanti, and let the provisional government prove it can stand on its own. That would take longer, and Erusea would carry the cost.",
         "ac_fe.5.a": "Send Mobius 1.",
         "ac_fe.5.b": "Leave the response to the provisional government.",
         "ac_fe.6.t": "Free Erusea Is Defeated",
-        "ac_fe.6.d": "Free Erusea's armed insurrection has been defeated by Mobius 1, as the ACES Chronicle records for 26 September 2006 (2006 / 09.26).\n\nThe provisional government and its partners now face the aftermath: the grievances the insurrection used, the offices it closed and the records it left behind.",
+        "ac_fe.6.d": "On 26 September 2006, Mobius 1 defeated Free Erusea's armed insurrection.\n\n\"Target destroyed. That's the last of them.\"\n\nThe provisional government and its partners now face the aftermath: the grievances the insurrection used, the offices it closed and the records it left behind.",
         "ac_fe.6.a": "Turn to the aftermath.",
         "ac_fe.2.t": "The Insurrection Outpaces the Response",
         "ac_fe.2.d": "District reports describe offices closed for weeks, officials who no longer travel and services that have stopped reaching whole communities. The cabinet's current measures are not keeping pace. Ministers can ask the oversight partners for help under Erusean command, or take emergency powers for six months and answer alone.",
         "ac_fe.2.a": "Ask the partners for assistance under Erusean command.",
         "ac_fe.2.b": "Declare a six-month administrative emergency.",
         "ac_fe.3.t": "The Insurrection Recedes",
-        "ac_fe.3.d": "Erusea's provisional authorities report that the insurrection no longer prevents ordinary administration. Incidents may continue, but offices are open and services reach the districts again.\n\nThis ends the provisional prolonged route on the government's own assessment. The official record (2006 / 09.26) places the insurrection's defeat at its outbreak, which is the historical route.",
+        "ac_fe.3.d": "Erusea's provisional authorities report that the insurrection no longer prevents ordinary administration. Incidents may continue, but offices are open and services reach the districts again.\n\nIn one district capital, the night curfew was lifted this week. The bars were full by nine, and for once the loudest thing in the street was music.",
         "ac_fe.3.a": "Keep the offices open.",
         "ac_fe.4.t": "A Request from the Provisional Government",
         "ac_fe.4.d": "Erusea's provisional government asks for investigators and liaison staff to support its offices against the insurrection, under Erusean command, for six months. Accepting will cost the federation political capital and staff. Declining leaves the provisional government to manage alone and the partners to draw their own conclusions.",
@@ -426,8 +426,8 @@ def owner():
                         "trigger = { tag = FCU original_tag = FCU country_exists = ERU ac_fe_running = yes NOT = { has_war_with = ERU } }\n" +
                         block("option", "name = ac_fe.4.a\nai_chance = { factor = 70 }\n" + guard("ac_fe_running = yes", give)) +
                         block("option", "name = ac_fe.4.b\nai_chance = { factor = 30 }\n" + decline)))
-    status = ("Free Erusea's outbreak and its defeat by Mobius 1 are official (Chronicle 2006 / 09.26). If the insurrection is not answered, "
-              "the provisional prolonged route tracks pressure: [?ac_fe_pressure|0]/100, containment below 5, crisis review above 85.\n\n")
+    status = ("If the insurrection is left to Farbanti, the cabinet tracks how far it has spread: [?ac_fe_pressure|0]/100. "
+              "Below 5 it is contained; above 85 the cabinet must review its whole response.\n\n")
     custom = ""
     for tag, rows in ROUTE_CONTEXT.items():
         entries = ""

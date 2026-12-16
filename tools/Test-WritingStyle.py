@@ -72,7 +72,7 @@ def main():
                 print("REFUSED: %s has %d findings, budget %d; budgets never rise" % (rel, n, b))
             return 1
         new = {rel: n for rel, n in sorted(counts.items()) if n}
-        BUDGET.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+        BUDGET.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8", newline="\n")
         print("Writing-style budget updated: %d files, %d strings." % (len(new), sum(new.values())))
         return 0
 

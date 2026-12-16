@@ -206,10 +206,14 @@ class Source(unittest.TestCase):
         self.assertIn("date < 2007.9.26", effects)
         self.assertIn("ac_fe_late_start_skipped", effects)
         loc = (MOD / "localisation/english/ac_free_erusea_l_english.yml").read_text(encoding="utf-8-sig")
-        self.assertIn("ACES Chronicle records that Mobius 1 defeated the insurrection on 26 September 2006 (2006 / 09.26)", loc)
-        self.assertIn("defeat by Mobius 1 on 26 September 2006 (2006 / 09.26)", loc)
-        self.assertIn("is provisional gameplay", loc)
+        # The sourced fact appears in player text in-world; its citation and the prolonged route's layer
+        # live in the wave ledger, not the localisation (docs/WRITING_STYLE.md).
+        self.assertIn("On 26 September 2006, Mobius 1 defeated Free Erusea's armed insurrection.", loc)
+        self.assertNotIn("provisional gameplay", loc.lower())
         self.assertNotIn("no end date is claimed", loc)
+        ledger = (ROOT / "docs/CONTENT_WAVES_A_D.md").read_text(encoding="utf-8")
+        self.assertIn("Official: Chronicle, 2006 / 09.26", ledger)
+        self.assertIn("prolonged route", ledger)
         ecw = text("common/scripted_effects/ac_estovakia.txt")
         for anchor in ("date > 2007.4.2", "date > 2007.6.29", "date > 2008.7.14", "date > 2008.10.22", "date > 2010.2.18",
                        "date > 2011.5.8", "date > 2013.1.14", "date > 2013.10.28", "date < 2008.4.3"):

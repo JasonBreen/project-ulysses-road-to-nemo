@@ -717,7 +717,7 @@ Border units began turning back columns at dawn. Reporters at the crossings desc
 
 Neighbouring governments have reacted with alarm. Officials in Central Usea say they are preparing for a sharp increase in arrivals. Commentators across the continent are already asking the question that will shape the next three years: if Usea cannot share the burden of a disaster, what will it share instead?
 
-The order is dated 21 April 2000. At one crossing, a border guard was photographed handing his own water bottle through the barrier. The photograph has been printed in eleven countries and banned in one.""",
+The order took effect at midnight. At one crossing, a border guard was photographed handing his own water bottle through the barrier. The photograph has been printed in eleven countries and banned in one.""",
     13: """The proposal arrives through the ordinary diplomatic channels, which is itself a message.
 
 Central Usea suggests talks: refugee quotas shared across the continent, reconstruction credit for the worst-hit Erusean districts, and a standing commission on the status of Stonehenge, the railgun battery built under the FCU's leadership to shoot down Ulysses fragments. The language is careful and generous. The Erusean foreign ministry reads it twice, looking for the condition hidden inside.
@@ -757,14 +757,14 @@ Erusea has ignored the demand to withdraw from Stonehenge and San Salvacion. The
 
 The answer on the table is a new allied command with a single headquarters, a single chain of orders and a mandate broad enough for the war that is actually being fought. Its name has been chosen: the Independent State Allied Forces.
 
-On 22 August 2003, FCU President Robert Sinclair signs the order establishing it. The treaty organization's officers become its first staff. The rented offices are given up. The couriers are given proper radios.""",
+FCU President Robert Sinclair signs the order establishing it. The treaty organization's officers become its first staff. The rented offices are given up. The couriers are given proper radios.""",
     31: """The Federation of Central Usea has announced the founding of the Independent State Allied Forces, a unified allied command to drive Erusea out of San Salvacion.
 
 The announcement was brief. It listed the member governments, named the command's mission, and declared that ISAF would accept "any nation willing to stand against aggression on this continent." Reporters noted the absence of any timetable.
 
 In Farbanti the reaction was contempt; Erusean broadcasts called the new command a paper alliance sheltering under guns it could not reach. Along the front, allied pilots have begun painting a new insignia on their aircraft. Many of them have already flown into the range of Stonehenge, and some did not come back.
 
-The order is dated 22 August 2003. One mechanic at a forward strip painted the insignia on an aircraft whose pilot was posted missing the same afternoon. He finished the job anyway.""",
+The order is barely a day old. One mechanic at a forward strip painted the insignia on an aircraft whose pilot was posted missing the same afternoon. He finished the job anyway.""",
     32: """The invitation was delivered by hand, by an officer who had flown in under radio silence.
 
 ISAF asks North Point to join the allied command. The island's harbours and airfields lie beyond the reach of Stonehenge's guns, and its shipyards could repair what the allies are losing on the continent. If the war goes badly, the officer says, North Point may be the only place left from which to plan a way back.
@@ -789,22 +789,22 @@ Allied air commanders have begun redrawing every flight plan on the continent ar
 The recording ends there. The squadron that flew that mission now trains new pilots on one rule above all others: never climb inside the circle.""",
     41: """The retreat has a name now, and the name is Los Canas.
 
-ISAF's first offensive against Stonehenge failed on 14 September 2003, and the railguns have pushed the allied armies all the way back to Los Canas. Allied columns are falling back along every road to the coast, covered by whatever aircraft can still fly. Supply depots that took months to fill are being burned in days so that the Erusean army cannot use them.
+ISAF's first offensive against Stonehenge has failed, and the railguns have pushed the allied armies all the way back to Los Canas. Allied columns are falling back along every road to the coast, covered by whatever aircraft can still fly. Supply depots that took months to fill are being burned in days so that the Erusean army cannot use them.
 
 At Los Canas the allied command is digging in. Engineers are laying mines across the approaches, and the harbour is crowded with ships waiting to evacuate the wounded. The staff officers do not use the word "defeat" in their reports. They write about consolidation, about regrouping, and about time — the one thing the allies still have and Erusea, overstretched across a continent, does not.""",
     42: """The headquarters moved by night, in convoys of ships with their lights off.
 
-ISAF has left the continent. Since 16 September 2004 its command, its records and its surviving air wings have been based on North Point, the island nation beyond the reach of Stonehenge's guns.
+ISAF has left the continent. Its command, its records and its surviving air wings are now based on North Point, the island nation beyond the reach of Stonehenge's guns.
 
 From the island, the allied command is rebuilding: training new pilots on runways the railguns cannot touch, repairing ships in North Point's yards, and planning a return that the Erusean broadcasts insist will never come. On the continent, the occupied cities wait. Some of the people in them listen to North Point's radio station at night, with the volume turned low.""",
     43: """Before dawn, the first landing craft hit the beaches.
 
-After a year of preparation on North Point, ISAF returned to the Usean continent on 24 January 2005. Allied aircraft are flying cover from forward strips cut out of farmland. Behind the first waves come engineers, fuel bladders and the long tail of an army that intends to stay.
+After the long months of preparation on North Point, ISAF has returned to the Usean continent. Allied aircraft are flying cover from forward strips cut out of farmland. Behind the first waves come engineers, fuel bladders and the long tail of an army that intends to stay.
 
 The Erusean command, which has spent a year holding a continent with an army built for a short war, now has to decide where to defend and what to give up. Along the occupied roads, people have started taking down the posters.""",
     44: """For the first time since the war began, allied aircraft are flying over the San Salvacion desert without dying.
 
-ISAF destroyed Stonehenge on 2 April 2005. Seven of its eight railguns are wreckage. The strike crews who came back from the desert do not say much about it, except that the flight home was the quietest any of them can remember.
+ISAF has destroyed Stonehenge. Seven of its eight railguns are wreckage. The strike crews who came back from the desert do not say much about it, except that the flight home was the quietest any of them can remember.
 
 The weapon was built to protect Usea from Ulysses, under an international project that was meant to belong to everyone. It has ended as a ruin, after a war spent turned against the people it was built for. Allied commanders note that Erusea has lost its shield in the sky. The engineers who designed the battery are less ready to celebrate.""",
     45: """The request came through a neutral embassy, written in the formal language of surrender negotiations without using the word.
@@ -824,7 +824,7 @@ In Farbanti, the broadcast was heard in barracks, hospitals and kitchens before 
 The answer came quickly enough to suggest that it had been decided before our proposal arrived. The staff officers who drafted the offer have gone back to their maps. Along the front, nobody has noticed any change at all.""",
     50: """FARBANTI — The Erusean capital has fallen, and the Usean Continental War is over.
 
-Allied columns entered Farbanti's outskirts this week after a final offensive across the continent, and on 19 September 2005 Erusea surrendered. Reporters describe white sheets hanging from apartment windows, Erusean soldiers stacking their rifles in the squares, and crowds that cannot decide whether to cheer or weep.
+Allied columns entered Farbanti's outskirts this week after a final offensive across the continent, and Erusea has surrendered. Reporters describe white sheets hanging from apartment windows, Erusean soldiers stacking their rifles in the squares, and crowds that cannot decide whether to cheer or weep.
 
 Two years after the invasion of San Salvacion, ISAF has done what its critics said it could not. The cost is still being counted: cities damaged in the fighting, a generation of pilots lost, and a continent that came through a falling sky only to tear itself apart.
 
@@ -843,7 +843,7 @@ Along the line itself, soldiers on both sides have started waving at each other 
 
 Young Erusean officers, refusing their government's order to lay down arms, have seized Megalith, a fortress built to bring down orbiting Ulysses fragments. Allied intelligence knows little about it beyond its purpose, and that purpose is enough. A weapon built to bring down fragments of Ulysses is now in the hands of men who refused to surrender.
 
-The fortress fell to them on 26 September 2005. ISAF must take it back before it can be used. The pilots chosen for the mission have been told only that it may be the last flight of the war.""",
+The fortress fell to them within days of the surrender. ISAF must take it back before it can be used. The pilots chosen for the mission have been told only that it may be the last flight of the war.""",
     61: """Megalith is silent.
 
 The allied strike group went in under the fortress's defences and came out again with fewer aircraft than it took. The reports from the cockpits are fragmentary and the debriefings run long. Whatever the officers who seized it meant to do, they will not do it now.
@@ -858,7 +858,7 @@ The faces in the cabinet room are mostly familiar. The difference is the allied 
 
 Refugee pressure stands at [?ac_ucw_pressure|.0]. Fallout recovery stands at [?ac_ucw_recovery|.0]. [GetUcwOutcome]
 
-Six years have passed since Ulysses broke apart over the world. Usea has been shaped by the decisions taken in that time: borders opened or closed, talks accepted or refused, a war fought or averted. Some of the ministries that drafted the first fallout brief no longer exist. Many of the people who walked toward the borders in 2000 have not gone home, and some of them never will.
+Years have passed since Ulysses broke apart over the world. Usea has been shaped by the decisions taken in that time: borders opened or closed, talks accepted or refused, a war fought or averted. Some of the ministries that drafted the first fallout brief no longer exist. Many of the people who walked toward the borders after the fragments fell have not gone home, and some of them never will.
 
 The archivists close the file on the Ulysses years and tie it with string. Whatever comes next is not in it.""",
 }
@@ -888,56 +888,56 @@ In the churchyard, the families on both sides tend the graves on Sundays, and th
 
 "Target destroyed. Shezna is blind. Columns, you are clear to move."
 
-It went down on 10 October 2004, and with it the eyes that had been watching the roads out of Saint Ark. Below the mountain, the allied columns pulling back from Saint Ark drove all night with their headlights off and nobody shooting at them.
+It has gone down, and with it the eyes that had been watching the roads out of Saint Ark. Below the mountain, the allied columns pulling back from Saint Ark drove all night with their headlights off and nobody shooting at them.
 
 Nobody on the staff pretends it was anything but a retreat. Everybody agrees it was a retreat that kept an army alive. The pilots who flew the strike got the first hot meal on North Point that evening, and the cooks refused to let them pay.""",
     71: """Comberth Harbor is full of burning ships.
 
 "That's the flagship. She's going over. Say again, the flagship is going over!"
 
-On 23 November 2004, ISAF caught Erusea's Aegir fleet at anchor in Comberth Harbor and sank it. The fleet that was meant to keep the allies off the continent is gone: hulls that took years to build, lost in an afternoon.
+ISAF has caught Erusea's Aegir fleet at anchor in Comberth Harbor and sunk it. The fleet that was meant to keep the allies off the continent is gone: hulls that took years to build, lost in an afternoon.
 
 In the coastal towns, people watched the smoke for hours. Some of them had sons aboard. On North Point, the planners who had spent months worrying about how to get an army across the sea took down one map and pinned up another.""",
     72: """The sky over the Comona Islands was full of contrails by noon on the last day of the year.
 
 "Too many bogeys to count. Break, break! Everyone pick a target and stay with your wingman!"
 
-The air battle over the Comona Islands on 31 December 2004 was the biggest anyone on North Point could remember. Islanders on the beaches watched white trails knot and unknot overhead for most of the afternoon, and counted the parachutes.
+The air battle over the Comona Islands was the biggest anyone on North Point could remember. Islanders on the beaches watched white trails knot and unknot overhead for most of the afternoon, and counted the parachutes.
 
 On North Point, the staff officers planning the return to the continent read the after-action reports twice. For the first time in a long time, they were not reading about losses alone. Someone opened a bottle at midnight. Nobody made a speech.""",
     73: """Istas Fortress has fallen, and the Tango Line is broken.
 
 "Ground forces are through the gap. Repeat, we are through!"
 
-The Tango Line was meant to keep the allies on the coast. It held until 28 February 2005, when ISAF took Istas Fortress and broke through. Allied columns are moving into country that has not seen allied uniforms since the war began.
+The Tango Line was meant to keep the allies on the coast. It held until ISAF took Istas Fortress and broke through. Allied columns are moving into country that has not seen allied uniforms since the war began.
 
 In the first village past the line, an old man stood at the roadside holding a flag he had kept in a drawer since the occupation began. It was the wrong flag, the flag of a country that was not part of the alliance at all. The soldiers waved at him anyway.""",
     74: """They came out through the desert at night, families and all.
 
 "Transport is wheels up. All passengers accounted for. Including the kids."
 
-On 14 March 2005 the Stonehenge engineers and their families escaped Erusean custody. The men and women who built the railguns to save the world from Ulysses had spent the war watching their work shoot down aircraft. They are out of Erusean hands now.
+The Stonehenge engineers and their families have escaped Erusean custody. The men and women who built the railguns to save the world from Ulysses had spent the war watching their work shoot down aircraft. They are out of Erusean hands now.
 
 One of them asked the debriefing officer whether the battery was still firing. When the officer told him it was, he nodded for a long time, then asked for a pencil and a map of the site.""",
     75: """A second front has opened in the north.
 
 "Beachhead secure. Ice Creek is ours. Tell the south they've got company."
 
-ISAF came ashore at Ice Creek on 18 June 2005, in a corner of the continent where the summer is short and the roads are worse. The Erusean command now has to watch two fronts at once, with an army that was built for a short war and has been fighting a long one.
+ISAF has come ashore at Ice Creek, in a corner of the continent where the summer is short and the roads are worse. The Erusean command now has to watch two fronts at once, with an army that was built for a short war and has been fighting a long one.
 
 In the north, the landing craft brought tinned food and medical crates along with the ammunition. The coastal towns had been waiting a long time for both.""",
     76: """San Salvacion is free.
 
 "This is San Salvacion radio. We are back on the air. We are back."
 
-The capital was liberated on 10 July 2005, and the occupation is over. The country where the war began is the first to see it end. In the streets, people are painting over occupation slogans with whatever colour they can find, and some of them have chosen pink.
+The capital has been liberated, and the occupation is over. The country where the war began is the first to see it end. In the streets, people are painting over occupation slogans with whatever colour they can find, and some of them have chosen pink.
 
-The station's first song after the announcement was an old dance tune that had been banned since 2003. It played three times in a row before anyone thought to change the record.""",
+The station's first song after the announcement was an old dance tune that had been banned since the occupation began. It played three times in a row before anyone thought to change the record.""",
     77: """The Whiskey Corridor has been breached.
 
 "Corridor's open! All flights, push north. Next stop, Farbanti."
 
-The corridor gave way on 15 August 2005. The road toward Farbanti is open, and the Erusean units that held the corridor are falling back toward the city.
+The corridor has given way. The road toward Farbanti is open, and the Erusean units that held the corridor are falling back toward the city.
 
 In the cockpits, the voices on the radio are louder than they have been since the war began. In the staff tents, the officers are quieter. They know that the closer an army gets to a capital, the harder the capital fights.""",
 })

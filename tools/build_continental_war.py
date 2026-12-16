@@ -348,7 +348,8 @@ else_if = { limit = { has_global_flag = ac_ucw_isaf_formed ERU = { NOT = { has_w
     brief(51, "Erusea wins the Continental War", "Central Usea's command has collapsed and Erusea dominates the continent. In the official chronology ISAF wins the war; this outcome is a provisional gameplay branch.", picture="GFX_report_event_bad_news_2")
     brief(52, "An armistice in Usea", "The Usean Continental War has ended in an armistice along the front lines, with no decision on the battlefield. In the official chronology ISAF wins the war; this outcome is a provisional gameplay branch.", picture="GFX_report_event_treaty_2")
     # Flavour news (docs/WRITING_STYLE.md): no effects; fired once by the stage and outcome effects above.
-    event(80, "Letters from Los Canas", "Letters from the allied soldiers at Los Canas.", [("Pass them on.", "", "", 100)], picture="GFX_report_event_bad_news_2", news=True)
+    # Delivered 21 days after the retreat, so it is dropped if an armistice has ended the war by then.
+    event(80, "Letters from Los Canas", "Letters from the allied soldiers at Los Canas.", [("Pass them on.", "", "", 100)], "ac_ucw_war_running = yes", picture="GFX_report_event_bad_news_2", news=True)
     event(81, "The Long Quiet", "A year after the continental accord.", [("Let it stay quiet.", "", "", 100)], picture="GFX_report_event_treaty_2", news=True)
     event(82, "Both Sides of the Wire", "Life along the armistice line.", [("Keep the line quiet.", "", "", 100)], picture="GFX_report_event_treaty_2", news=True)
     event(60, "Megalith", "The official chronology records that young Erusean officers seized Megalith on 26 September 2005, a fortress built to bring down orbiting Ulysses fragments. ISAF must take the fortress before it can be used.", [
@@ -918,7 +919,7 @@ In the first village past the line, an old man stood at the roadside holding a f
 
 The Stonehenge engineers and their families have escaped Erusean custody. The men and women who built the railguns to save the world from Ulysses had spent the war watching their work shoot down aircraft. They are out of Erusean hands now.
 
-One of them asked the debriefing officer whether the battery was still firing. When the officer told him it was, he nodded for a long time, then asked for a pencil and a map of the site.""",
+One of them asked the debriefing officer about the battery. He listened to the answer without interrupting, nodded for a long time, then asked for a pencil and a map of the site.""",
     75: """A second front has opened in the north.
 
 "Beachhead secure. Ice Creek is ours. Tell the south they've got company."

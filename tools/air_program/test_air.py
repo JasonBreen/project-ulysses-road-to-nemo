@@ -28,7 +28,7 @@ def ids(nodes):return {k for k,_,_ in nodes}
 def read(path):return parse(path.read_text(encoding='utf-8-sig'))
 def digest(path):return hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
 sys.path.append(str(ROOT/'tools/air_program'))
-from reviewed_sources import reviewed_updates,validate_outcome,reviewed_ucw_updates,validate_hosting,validate_pwi_layout,PWI,validate_native_syntax,NATIVE_SYNTAX_FILES
+from reviewed_sources import reviewed_updates,validate_outcome,reviewed_ucw_updates,validate_hosting,validate_flavour,strip_flavour_hooks,FLAVOUR_HOOKS,validate_pwi_layout,PWI,validate_native_syntax,NATIVE_SYNTAX_FILES
 
 
 class Captured(unittest.TestCase):
@@ -200,11 +200,12 @@ class Definitions(Captured):
         relative='mod/2985041246/common/scripted_effects/ac_ucw.txt'
         self.assertEqual({relative},set(files));row=files[relative]
         self.assertEqual([],row['added']);self.assertEqual([],row['removed'])
-        changed={'ac_ucw_eru_war_tick','ac_ucw_destroy_megalith','ac_ucw_stage_north_point'}
+        changed={'ac_ucw_eru_war_tick','ac_ucw_destroy_megalith','ac_ucw_stage_north_point',
+                 'ac_ucw_avert_war','ac_ucw_stage_los_canas','ac_ucw_record_stalemate'}
         self.assertEqual(changed,set(row['changed']))
         self.assertEqual(changed,set(row['old_changed_function_ast_sha256']))
         self.assertEqual(changed,set(row['reviewed_function_ast_sha256']))
-        old=row['unchanged_function_ast_sha256'];self.assertEqual(24,len(old))
+        old=row['unchanged_function_ast_sha256'];self.assertEqual(21,len(old))
         self.assertFalse(set(old)&changed)
         current={key:body for key,_,body in read(ROOT/relative)}
         self.assertEqual(set(old)|changed,set(current))
@@ -218,7 +219,7 @@ class Definitions(Captured):
         relative='mod/2985041246/common/scripted_effects/ac_ucw.txt'
         previous=json.loads((ROOT/'tools/ac_campaigns/reviewed_owner_updates.json').read_text())['files'][relative]
         receipt=json.loads((ROOT/'tools/usea_depth/npt/reviewed_owner_updates.json').read_text())
-        source=(ROOT/relative).read_text()
+        source=strip_flavour_hooks((ROOT/relative).read_text())
         self.assertEqual(previous['new_sha256'],'04aba438c6b2ec568e2319ff134034168a63385c82241252b86f214d6f387715')
         validate_hosting(previous,receipt,source)
         validate_hosting(previous,receipt,source.replace('\n','\r\n'))
@@ -244,13 +245,37 @@ class Definitions(Captured):
         relative='mod/2985041246/common/scripted_effects/ac_ucw.txt'
         previous=json.loads((ROOT/'tools/ac_campaigns/reviewed_owner_updates.json').read_text())['files'][relative]
         receipt=json.loads((ROOT/'tools/usea_depth/npt/reviewed_owner_updates.json').read_text())
-        source=(ROOT/relative).read_text()
+        source=strip_flavour_hooks((ROOT/relative).read_text())
         hook='\t\t\t\t\tac_ud_npt_accept_hosting = yes\n'
         anchor='\t\t\t\t\tadd_ideas = ac_ucw_npt_isaf_rear_base\n'
         for bad in (source.replace(hook,''),source.replace(hook,hook+hook),
                     source.replace(anchor+hook,hook+anchor)):
             with self.assertRaisesRegex(ValueError,'exactly once'):
                 validate_hosting(previous,receipt,bad)
+
+    def test_flavour_receipt_admits_only_three_effect_free_news_calls(self):
+        relative='mod/2985041246/common/scripted_effects/ac_ucw.txt'
+        files=reviewed_ucw_updates();row=files[relative]
+        receipt=json.loads((ROOT/'tools/writing_flavour_owner_updates.json').read_text())
+        hosted={**row,'new_sha256':receipt['files'][relative]['old_sha256'],
+                'reviewed_function_ast_sha256':{k:v for k,v in row['reviewed_function_ast_sha256'].items() if k not in FLAVOUR_HOOKS},
+                'unchanged_function_ast_sha256':{**row['unchanged_function_ast_sha256'],**receipt['files'][relative]['old_changed_function_ast_sha256']}}
+        source=(ROOT/relative).read_text()
+        validate_flavour(hosted,receipt,source)
+        validate_flavour(hosted,receipt,source.replace('\n','\r\n'))
+        for anchor,hook in FLAVOUR_HOOKS.values():
+            self.assertIn('news_event = { id = ac_ucw.8',hook)
+            for bad in (source.replace(hook,''),source.replace(hook,hook+hook),source.replace(anchor+hook,hook+anchor)):
+                with self.assertRaisesRegex(ValueError,'exactly once'):validate_flavour(hosted,receipt,bad)
+        for name,_,_ in parse(source):
+            with self.subTest(function=name):
+                bad=source.replace(name+' = {\n',name+' = {\n\tadd_stability = 0.01\n',1)
+                recaptured=copy.deepcopy(receipt)
+                recaptured['files'][relative]['new_sha256']=hashlib.sha256(bad.encode()).hexdigest()
+                with self.assertRaisesRegex(ValueError,'differs beyond'):validate_flavour(hosted,recaptured,bad)
+        rewritten=copy.deepcopy(receipt)
+        rewritten['files'][relative]['unchanged_function_ast_sha256']['ac_ucw_weekly']='0'*64
+        with self.assertRaisesRegex(ValueError,'existing source contract'):validate_flavour(hosted,rewritten,source)
 
     def test_reviewed_release_owner_delta_matches_canonical_generator(self):
         updates=json.loads((HERE/'reviewed_owner_updates.json').read_text());files=updates['files']

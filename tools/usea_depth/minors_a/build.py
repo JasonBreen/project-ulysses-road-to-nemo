@@ -410,7 +410,7 @@ def localisation(loc):
         raise ValueError("Localisation keys differ only by case")
     lines = ["l_english:"]
     for key in sorted(loc):
-        value = loc[key].replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        value = seams.strip_layer_notes(loc[key]).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         lines.append(' %s:0 "%s"' % (key, value))
     return ("\n".join(lines) + "\n").encode("utf-8-sig")
 

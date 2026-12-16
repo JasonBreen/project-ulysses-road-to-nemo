@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 from usea_expansion.content import FOCUSES, partner
 from event_picture_fit.ucw import news_picture, outputs as news_art_outputs
+from player_text import strip_layer_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / "mod/2985041246"
@@ -679,7 +680,7 @@ def render():
     OUTPUT["common/scripted_triggers/ac_ucw.txt"] = "\n".join(TRIGGERS)
     OUTPUT["events/ac_ucw.txt"] = "\n".join(EVENTS)
     OUTPUT["common/decisions/ac_ucw.txt"] = "".join(block(category, "\n".join(rows)) for category, rows in DECISIONS.items())
-    OUTPUT["localisation/english/ac_ucw_l_english.yml"] = "l_english:\n" + "\n".join(' %s:0 "%s"' % (key, text.replace('"', '\\"').replace("\n", "\\n")) for key, text in LOC.items()) + "\n"
+    OUTPUT["localisation/english/ac_ucw_l_english.yml"] = "l_english:\n" + "\n".join(' %s:0 "%s"' % (key, strip_layer_notes(text).replace('"', '\\"').replace("\n", "\\n")) for key, text in LOC.items()) + "\n"
     return OUTPUT
 
 

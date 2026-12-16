@@ -327,7 +327,7 @@ def localisation():
     rows = []
     for f in C.FOCUSES:
         rows.append((f.id, f.title))
-        rows.append((f.id + "_desc", f.desc + "\n\n" + layer_line(f)))
+        rows.append((f.id + "_desc", f.desc))  # layer_line(f) is recorded in the ledger, not the text
     for ident, name, desc, _, _ in C.IDEAS:
         rows.append((ident, name))
         rows.append((ident + "_desc", desc))
@@ -356,7 +356,7 @@ def localisation():
     clash = sorted(set(keys) & taken)
     if clash:
         raise SystemExit("Localisation keys already defined elsewhere: " + ", ".join(clash))
-    return "l_english:\n" + "".join(' %s:0 "%s"\n' % (k, esc(v)) for k, v in rows)
+    return "l_english:\n" + "".join(' %s:0 "%s"\n' % (k, esc(seams.strip_layer_notes(v))) for k, v in rows)
 
 
 # ------------------------------------------------------------------ ledger and budget

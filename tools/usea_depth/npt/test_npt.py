@@ -257,7 +257,11 @@ class Localisation(unittest.TestCase):
         for ident in shared_focuses():
             desc = loc[ident + "_desc"]
             self.assertGreaterEqual(len(desc.split()), 45, ident)
-            self.assertRegex(desc, r"(Provisional gameplay|Mod provenance|Official)", ident)
+            self.assertFalse(seams.has_layer_line(desc.replace("\\n", "\n")), ident)
+            self.assertNotRegex(desc, r"(?i)provisional gameplay|mod provenance:", ident)
+        ledger = (seams.ROOT / "docs/usea_depth/NPT.md").read_text(encoding="utf-8")
+        for ident in shared_focuses():
+            self.assertRegex(ledger, r"\| `%s` \|[^\n]*(Provisional gameplay|Mod provenance|Official)" % re.escape(ident), ident)
 
 
 class Events(unittest.TestCase):

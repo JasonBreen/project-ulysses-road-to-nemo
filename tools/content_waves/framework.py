@@ -218,11 +218,10 @@ def compile_wave(wave, event_base=None):
             f"set_country_flag = {focus_id(wave, branch, 0)[:-len('_register')]}_service_completed\nadd_to_variable = {{ {P}_completed_services = 1 }}\n"
             f"set_variable = {{ {P}_elapsed = 90 }}\nset_variable = {{ {P}_last_delivered_days = 90 }}\nset_variable = {{ {P}_current_service = 0 }}\n"
             f"set_country_flag = {{ flag = {P}_service_cooldown days = 90 }}\n" + branch.service_effect)
-        idea(ident + "_spirit", title, institution + " maintains this funded service for ninety days. " + objective +
-             " Political authority, institutional capacity and the applicable programme fee were committed at authorization.", values)
+        idea(ident + "_spirit", title, objective + " " + institution + " has ninety days to show that it can be done, and the whole country is watching the calendar.", values)
         decision(ident, branch.tag, title,
-                 objective + "\n\n" + institution + " must complete ninety uninterrupted days. One service may operate nationally; completed periods begin a ninety-day cooldown. "
-                 "War, capitulation, annexation or early cancellation ends the period without completion credit. Spent funding is retained. The latest service return appears in the category description.",
+                 objective + "\n\n" + institution + " needs ninety uninterrupted days. Only one service runs at a time, with a ninety-day pause after each. "
+                 "A war or an early cancellation ends it with nothing to show, and the money already spent stays spent. The latest report is in the category description.",
                  f"{P}_active = yes has_completed_focus = {unlock}", condition, ident + "_start = yes")
 
     # Focus branches ------------------------------------------------------
@@ -278,7 +277,7 @@ def compile_wave(wave, event_base=None):
             focuses.append(block("shared_focus", body))
 
     text(P + "_funded_cost", "£pol_power 35 / 4 cap")
-    text(P + "_funded_cost_tt", "Authorization commits 35 political power and four institutional-capacity points, plus the applicable programme fee below. Spent resources are not refunded when a period is interrupted.")
+    text(P + "_funded_cost_tt", "Authorization commits 35 political power and four institutional-capacity points, plus the programme fee below. Nothing is refunded if a period is interrupted.")
     text(P + "_fee_macro", "Programme fee: 0.002 billion abstract fiscal units.")
     text(P + "_fee_legacy", "Programme fee: 2 provisional fiscal units.")
     text(P + "_fee_none", "No fiscal fee currently applies. Political and institutional costs remain.")
@@ -430,7 +429,7 @@ def compile_wave(wave, event_base=None):
                 P + "_eligible": "Eligible national continuation",
                 P + "_active": "Standing-service administration initialized",
                 P + "_idle": "No active service or completed-service cooldown",
-                P + "_can_fund": "35 political power, four administrative capacity and the applicable programme fee are available"}
+                P + "_can_fund": "35 political power, four administrative capacity and the programme fee are available"}
     for key, value in readable.items():
         text(key, value)
     return dict(loc=loc, effects=effects, triggers=triggers, ideas=ideas, focuses=focuses, categories=categories,

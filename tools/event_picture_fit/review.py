@@ -86,6 +86,6 @@ def main():
             if not equal:bad.append(path.relative_to(ROOT).as_posix())
         else:path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
     if bad:raise SystemExit('Event fit review differs:'+','.join(bad))
-    print('Event fit offline review:40 country fits,24 news bindings,425 actual explicit consumers; originals/108focus DDS unchanged.')
+    print('Event fit offline review:40 country fits,27 news bindings,428 actual explicit consumers; originals/108focus DDS unchanged.')
 
 if __name__=='__main__':main()

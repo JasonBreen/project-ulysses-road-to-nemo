@@ -11,6 +11,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys as _sys  # noqa: E402
+if str(ROOT / "tools") not in _sys.path:
+    _sys.path.insert(0, str(ROOT / "tools"))
+from player_text import strip_layer_notes  # noqa: E402,F401  (docs/WRITING_STYLE.md)
 MOD = ROOT / "mod/2985041246"
 FOCUS = MOD / "common/national_focus"
 

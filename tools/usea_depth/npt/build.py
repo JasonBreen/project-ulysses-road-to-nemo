@@ -102,7 +102,7 @@ def ideas(loc):
     rows = []
     for idea in c.IDEAS:
         loc[idea.ident] = idea.title
-        loc[idea.ident + "_desc"] = idea.desc + "\n\n" + c.PROV
+        loc[idea.ident + "_desc"] = idea.desc
         modifier = "\n".join("%s = %s" % (k, number(v)) for k, v in idea.modifiers.items())
         cancel = block("cancel", c.HOSTING) if idea.ident == "NPT_ud_neutral_waters_spirit" else ""
         rows.append(block(idea.ident, "picture = " + picture(idea) + "\nallowed = { always = no }\n"
@@ -154,10 +154,9 @@ def existing_keys():
 def localisation(loc, text):
     for f in c.FOCUSES:
         ident = c.ident(f.slug)
-        footer = c.MOD if f.layer == "mod" else c.OFF(f.cite) if f.layer == "official" else c.PROV
         assert ident not in loc and ident + "_desc" not in loc, ident
         loc[ident] = f.title
-        loc[ident + "_desc"] = "\n\n".join(f.desc) + "\n\n" + footer
+        loc[ident + "_desc"] = "\n\n".join(f.desc)  # the layer is in docs/usea_depth/NPT.md
     known = existing_keys()
     for flag in sorted(set(re.findall(r"\bhas_(?:country|global)_flag\s*=\s*(\w+)", text))
                        | set(re.findall(r"\bset_country_flag\s*=\s*(\w+)", text)) | {"NPT_ud_shelter_readiness"}):
@@ -166,7 +165,7 @@ def localisation(loc, text):
 
     def escape(value):
         return value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    return "l_english:\n" + "".join(' %s:0 "%s"\n' % (k, escape(v)) for k, v in loc.items())
+    return "l_english:\n" + "".join(' %s:0 "%s"\n' % (k, escape(seams.strip_layer_notes(v))) for k, v in loc.items())
 
 
 def budget(ids):

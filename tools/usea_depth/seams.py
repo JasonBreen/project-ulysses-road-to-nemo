@@ -11,6 +11,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys as _sys  # noqa: E402
+if str(ROOT / "tools") not in _sys.path:
+    _sys.path.insert(0, str(ROOT / "tools"))
+from player_text import strip_layer_notes  # noqa: E402,F401  (docs/WRITING_STYLE.md)
 MOD = ROOT / "mod/2985041246"
 FOCUS = MOD / "common/national_focus"
 
@@ -202,30 +206,44 @@ def focus_sprites(package, ident):
     ]
 
 
-# Long-form ("TNO-style") event text: several paragraphs and a labelled source line.
+# Long-form ("TNO-style") event text: several paragraphs of in-world prose.
+# The source layer and citation are recorded in each package's ledger
+# (docs/usea_depth/<PKG>.md), never in player-facing text (docs/WRITING_STYLE.md).
 EVENT_MIN_WORDS = 180
 EVENT_MIN_PARAGRAPHS = 3
 LAYERS = ("Official", "Mod provenance", "Provisional gameplay")
 
 
-def event_text(paragraphs, layer, citation=""):
+def layer_note(layer, citation=""):
+    """The ledger cell for a source layer, e.g. 'Official: ACES Chronicle 1996 / 04.20'."""
     if layer not in LAYERS:
         raise ValueError("Unknown source layer: " + layer)
-    note = layer + (": " + citation if citation else "") + "."
-    return "\n\n".join(p.strip() for p in paragraphs) + "\n\n" + note
+    return layer + (": " + citation if citation else "")
+
+
+def event_text(paragraphs, layer, citation=""):
+    """Player-facing event body. layer/citation are validated here and belong in the ledger."""
+    layer_note(layer, citation)
+    return "\n\n".join(p.strip() for p in paragraphs)
+
+
+LAYER_LINE = re.compile(r"^(?:%s)\s*[:.;]" % "|".join(LAYERS), re.IGNORECASE)
+
+
+def has_layer_line(text):
+    return any(LAYER_LINE.match(p.strip()) for p in text.split("\n\n"))
 
 
 def event_problems(text):
-    """Reasons an event body is too short for the package's long-form rule."""
-    body = text.rsplit("\n\n", 1)[0] if any(text.rsplit("\n\n", 1)[-1].startswith(layer) for layer in LAYERS) else text
+    """Reasons an event body breaks the package's long-form rule."""
     problems = []
-    paragraphs = [p for p in body.split("\n\n") if p.strip()]
+    paragraphs = [p for p in text.split("\n\n") if p.strip()]
     if len(paragraphs) < EVENT_MIN_PARAGRAPHS:
         problems.append("fewer than %d paragraphs" % EVENT_MIN_PARAGRAPHS)
-    if len(body.split()) < EVENT_MIN_WORDS:
+    if len(text.split()) < EVENT_MIN_WORDS:
         problems.append("fewer than %d words" % EVENT_MIN_WORDS)
-    if not any(text.rsplit("\n\n", 1)[-1].startswith(layer) for layer in LAYERS):
-        problems.append("no source-layer line")
+    if has_layer_line(text):
+        problems.append("source-layer line in player text")
     if any(c in text for c in "\u201c\u201d\u2018\u2019"):
         problems.append("curly quotes")
     return problems

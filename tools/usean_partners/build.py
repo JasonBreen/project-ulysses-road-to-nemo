@@ -16,6 +16,7 @@ from scopes import SCOPES, CAPABILITIES
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
+from player_text import strip_layer_notes
 MOD = ROOT / "mod/2985041246"
 OUT = {}; LOC = {}; EVENTS = []
 NOTE = "# Authored gameplay; source: tools/usean_partners/content.py and build.py.\n"
@@ -424,7 +425,7 @@ def outputs():
     relation = "ac_up_diplomacy_tick = yes\nac_up_fcu_cleanup = yes\n"
     hooks += block("on_war_relation_added", block("effect", relation + block("FROM", relation)))
     emit("common/on_actions/ac_usean_partners.txt", block("on_actions", hooks))
-    OUT["localisation/english/ac_usean_partners_l_english.yml"] = "\ufeffl_english:\n" + "\n".join(f' {key}:0 "{value.replace(chr(10), chr(92) + "n").replace(chr(34), chr(39))}"' for key, value in LOC.items()) + "\n"
+    OUT["localisation/english/ac_usean_partners_l_english.yml"] = "\ufeffl_english:\n" + "\n".join(f' {key}:0 "{strip_layer_notes(value).replace(chr(10), chr(92) + "n").replace(chr(34), chr(39))}"' for key, value in LOC.items()) + "\n"
     return dict(OUT)
 
 

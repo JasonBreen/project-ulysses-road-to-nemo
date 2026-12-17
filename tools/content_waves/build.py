@@ -22,6 +22,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/usea_expansion")]
 from content_waves.framework import block, compile_wave, empty_wave, focus_id, readable_flags  # noqa: E402
 from content_waves.registry import MODULES  # noqa: E402
 from script import parse, get  # noqa: E402
+from player_text import strip_layer_notes  # noqa: E402
 
 PURPOSES = ("Unlock the first funded service", "Exclusive enduring policy", "Exclusive enduring policy",
             "Unlock the second funded service", "Require a completed ninety-day service period",
@@ -92,7 +93,7 @@ def wave_files(module):
         out[f"common/ai_strategy/ac_{name}.txt"] = note + owner["ai_strategy"]
     readable_flags(wave, frag, [v for k, v in out.items()], parse, get)
     out[f"localisation/english/ac_{name}_l_english.yml"] = "\ufeffl_english:\n" + "".join(
-        f' {k}:0 "' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"\n' for k, v in loc.items())
+        f' {k}:0 "' + strip_layer_notes(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"\n' for k, v in loc.items())
     return out, frag
 
 

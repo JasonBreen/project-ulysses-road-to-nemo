@@ -810,7 +810,7 @@ IDEAS = [
          "Refugees are admitted up to a monthly quota; boats beyond it are supplied and escorted onward.",
          {"stability_factor": 0.02, "political_power_gain": 0.03, "opinion_gain_monthly_factor": 0.05}, "scales"),
     Idea("NPT_ud_allied_rear_services_spirit", "Allied Rear Services",
-         "The islands' yards, hangars and hospitals work for the allied forces. Official framing: ACES Chronicle, 2004 / 09.16; the values are provisional gameplay.",
+         "The islands' yards, hangars and hospitals work for the allied forces. Dockworkers sleep in shifts, and the harbour lights stay off at night.",
          {"production_speed_air_base_factor": 0.15, "supply_consumption_factor": -0.05, "war_support_factor": 0.05}, "runway"),
     Idea("NPT_ud_neutral_waters_spirit", "Neutral Waters",
          "Open to ships in distress, closed to fleets at war.",

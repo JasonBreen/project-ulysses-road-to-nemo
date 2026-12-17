@@ -23,7 +23,7 @@ def build_country_rules(effects, triggers, decisions):
                 "ac_up_can_fund = yes has_country_flag = AMB_up_spare_capacity_done check_variable = { ac_up_amber_slots > 0 } NOT = { has_country_flag = ac_up_review_cooldown }",
                 "ac_up_pay_programme = yes\nadd_to_variable = { ac_up_amber_slots = -1 }\nset_country_flag = { flag = ac_up_review_cooldown days = 180 }\nadd_to_variable = { ac_up_amb_transport = 3 }\nac_up_recovery_credit = yes"),
         "DEL": ("resolve_docket", "Resolve a Verified Command Docket",
-                "Use a verified inspection case to resolve one outstanding command obligation. The review pays its normal programme cost, then restores one point of institutional capacity through the owning framework. It does not create a new command mandate.",
+                "Use a verified inspection case to resolve one outstanding command obligation. Closing a case the inspectors can prove costs the usual programme fee and gives the ministries back a little of the confidence the war took from them.",
                 "ac_up_can_fund = yes has_country_flag = DEL_up_verification_rules_done check_variable = { ac_up_del_cases > 0 } check_variable = { ac_up_del_obligations > 0 } NOT = { has_country_flag = ac_up_review_cooldown }",
                 "ac_up_pay_programme = yes\nadd_to_variable = { ac_up_del_cases = -1 }\nadd_to_variable = { ac_up_del_obligations = -1 }\nset_country_flag = { flag = ac_up_review_cooldown days = 90 }\nset_temp_variable = { ac_pol_capacity_delta = 1 }\nac_pol_change_capacity = yes\nadd_to_variable = { ac_up_del_oversight = 2 }"),
     }

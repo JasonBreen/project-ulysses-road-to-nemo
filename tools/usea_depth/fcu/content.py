@@ -409,7 +409,7 @@ F("uto_ugellas_liaison", 14, 12, "Ugellas Liaison Office",
   "Open a federal liaison office with Ugellas for treaty planning, focused on coastal approaches and shared harbours.",
   R(pp(10), navy(5)), pre="uto_member_review", ai=20, subj="diplomacy navy", layer=MOD_UTO)
 F("uto_san_salvacion_liaison", 12, 13, "San Salvacion Liaison Office",
-  "Open a federal liaison office with San Salvacion. Its place in the treaty is mod provenance; the official chronology describes the country as neutral.",
+  "Open a federal liaison office with San Salvacion, the treaty's quietest member, whose desert holds the most important construction site on the continent.",
   R(pp(10), stab(0.01)), pre="uto_member_review", ai=20, subj="diplomacy peace", layer=MOD_UTO,
   cite="SNS faction membership in FCU history; Chronicle, 1998 / 06.19 calls San Salvacion neutral")
 F("uto_delarus_liaison", 14, 13, "Delarus Liaison Office",
@@ -1023,7 +1023,7 @@ F("partner_led_administration", 90, 2, "Partner-Led Administration",
   "Each liberated area is run by its own government's returning officials, with ISAF support only when asked.",
   R(idea("partner_administration")), pre="liberation_principle", excl="civil_affairs_directorate", gate=COUNTER, ai=10, subj="diplomacy assembly")
 F("through_the_tango_line", 84, 3, "Through the Tango Line",
-  "On 28 February 2005 ISAF takes Istas Fortress and breaches the Tango Line.",
+  "On 28 February 2005 ISAF takes Istas Fortress and breaches the Tango Line. The engineers who mapped its minefields from photographs finally get to see it from the ground, and are surprised how small it looks.",
   R(army(20)), pre="beachhead_logistics", gate=brief("istas"), ai=25, subj="gate security", layer="Official", cite="Chronicle, 2005 / 02.28")
 F("restore_the_utilities", 88, 3, "Restore the Utilities",
   "Repair power, water and telephone lines in every liberated town.",
@@ -1039,14 +1039,14 @@ F("hold_the_camps", 90, 4, "Hold the Camps Until Spring",
   "Keep refugees in the camps until the districts are rebuilt. Safer now, harder later.",
   R(stab(0.01), manpower(3000)), pre="restore_the_utilities", excl="assisted_returns", gate=COUNTER, ai=10, subj="shelter refugees")
 F("ice_creek_landing", 82, 5, "The Ice Creek Landing",
-  "On 18 June 2005 ISAF lands in the north at Ice Creek.",
+  "On 18 June 2005 ISAF lands in the north at Ice Creek. The Erusean command, which has spent the spring watching one front, now has to watch two.",
   R(navy(15), army(10)), pre="through_the_tango_line", gate=brief("ice_creek"), ai=25, subj="carrier security", layer="Official", cite="Chronicle, 2005 / 06.18")
 F("san_salvacion_liberated", 88, 5, "San Salvacion Liberated",
   "On 10 July 2005 San Salvacion is liberated. The Federation's task now is to hand the country back, not to hold it.",
   R(stab(0.03), ws(0.03), ev(50)), pre="assisted_returns|hold_the_camps", gate=brief("san_salvacion"), ai=30, subj="peace rebuild",
   layer="Official", cite="Chronicle, 2005 / 07.10")
 F("whiskey_corridor", 94, 5, "The Whiskey Corridor",
-  "On 15 August 2005 ISAF breaches the Whiskey Corridor.",
+  "On 15 August 2005 ISAF breaches the Whiskey Corridor. The pilots stop calling the capital \"the target\" and start calling it by its name.",
   R(army(15), air(10)), pre="stonehenge_silenced", gate=brief("whiskey"), ai=25, subj="bridge air", layer="Official", cite="Chronicle, 2005 / 08.15")
 F("no_federal_flag", 86, 6, "No Federal Flag",
   "Leave no federal flag over liberated San Salvacion. ISAF units fly their own colours beside the host's.",
@@ -1070,7 +1070,7 @@ F("liberation_accounting", 88, 9, "The Liberation Accounting",
 
 section("postwar", WAR)
 F("victory_in_usea", 47, 14, "Victory in Usea",
-  "On 19 September 2005 Farbanti falls and Erusea surrenders. The Continental War is over.",
+  "On 19 September 2005 Farbanti falls and Erusea surrenders. The Continental War is over. In the capital, the presidency orders the air-raid sirens tested one last time, and then switched off.",
   R(stab(0.05), ev(51)), gate="has_global_flag = ac_ucw_outcome_isaf_victory", ai=30, subj="medal peace", layer="Official", cite="Chronicle, 2005 / 09.19")
 F("oversight_council", 45, 15, "An Oversight Council",
   "Oversee Erusea's provisional government through a standing ISAF council that meets every week.",
@@ -1168,7 +1168,7 @@ I("staff_directorate", "Staff Directorate Model", "The directorate is designed a
   planning_speed=0.05, army_org_factor=0.03)
 I("civil_military_board", "Civil-Military Board", "The directorate is designed as a mixed board. Alternate history.", "assembly command",
   stability_factor=0.03, drift_defence_factor=0.1)
-I("directorate_rule", "Unified Command Directorate", "A directorate built around Unified Command governs the Federation. Alternate history; provisional gameplay.", "command assembly",
+I("directorate_rule", "Unified Command Directorate", "A directorate built around Unified Command governs the Federation. Orders arrive faster now, and so do the rumours about who signed them.", "command assembly",
   stability_factor=0.05, war_support_factor=0.05, political_power_gain=0.1, drift_defence_factor=0.25, consumer_goods_factor=0.02)
 I("martial_evacuation", "Martial Evacuation Law", "The evacuation programme is under military law. Alternate history.", "refugees security",
   production_speed_infrastructure_factor=0.1, stability_factor=-0.03)
@@ -1182,7 +1182,7 @@ I("regional_ministers", "Regional Ministers", "The unity cabinet's ministers ans
   stability_factor=0.04, political_power_gain=-0.03)
 I("technocratic_ministers", "Technocratic Ministers", "Specialists without party hold the key ministries. Alternate history.", "science assembly",
   research_speed_factor=0.03, stability_factor=-0.01)
-I("unity_cabinet", "Federal Unity Cabinet", "Every Assembly party sits in the government. Alternate history; provisional gameplay.", "assembly ballot",
+I("unity_cabinet", "Federal Unity Cabinet", "Every Assembly party sits in the government. Cabinet meetings run until dawn, and nobody can walk out without walking out on the country.", "assembly ballot",
   stability_factor=0.08, political_power_gain=-0.05, drift_defence_factor=0.15)
 I("burden_sharing", "Burden-Sharing Act", "Preparedness costs are spread across the regions by formula. Alternate history.", "scales economy",
   consumer_goods_factor=-0.01, stability_factor=0.01)

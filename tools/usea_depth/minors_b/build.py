@@ -296,7 +296,7 @@ def validate(state):
         text = seams.event_text(e.paragraphs, e.layer, e.citation)
         problems = seams.event_problems(text)
         need(not problems, state, key, "event text: " + ", ".join(problems))
-        words = len(text.rsplit("\n\n", 1)[0].split())
+        words = len(text.split())
         need(words >= (260 if e.slug in turns else 200), state, key,
              "%d words; political turns need 260 and other events 200" % words)
         need("—" not in text and "–" not in text, state, key, "use plain hyphens, not dashes")
@@ -353,7 +353,7 @@ def focus_tree(state):
     for f in state.FOCUSES:
         ident = fid(state, f.slug)
         loc(ident, f.title)
-        loc(ident + "_desc", f.desc + "\\n\\n" + focus_layer(f))
+        loc(ident + "_desc", f.desc)  # focus_layer(f) is recorded in the ledger, not the text
         text = "id = %s\nicon = GFX_ac_ud_focus_%s\nx = %d\ny = %d\ncost = %d\n" % (ident, ident, f.x, f.y, f.cost)
         for group in f.parents:
             refs = group if isinstance(group, tuple) else (group,)
@@ -378,21 +378,24 @@ def focus_tree(state):
     return HEADER + block("focus_tree", body)
 
 
+ERA_NOTES = {
+    "open": "Provisional gameplay. Geography, resources and neighbours are mod provenance.",
+    "ulysses": "Provisional gameplay, opened by the official Ulysses announcement (ACES Chronicle, 1996 / 04.20).",
+    "coup": "Provisional gameplay, opened by the official Usea-wide coup (ACES Chronicle, 1997 / 05.30).",
+    "stonehenge": "Provisional gameplay, opened by the official completion of Stonehenge (ACES Chronicle, 1998 / 06.19).",
+    "impact": "Provisional gameplay, opened by the official impact (ACES Chronicle, 1999 / 07.08).",
+    "closure": "Provisional gameplay, opened by the official Erusean refugee closure (ACES Chronicle, 2000 / 04.21).",
+    "late": "Provisional gameplay for the 2003-2005 war years (ACES Chronicle, 2003 / SUMMER onward).",
+    "war": "Provisional gameplay. The war it answers is official (ACES Chronicle, 2003 / SUMMER onward).",
+    "isaf": "Provisional gameplay. ISAF's founding is official (ACES Chronicle, 2003 / 08.22).",
+    "averted": "Provisional gameplay on the averted-war alternative; in the official chronology the war happens.",
+    "postwar": "Provisional gameplay after the Continental War outcome (ACES Chronicle, 2005 / 09.19 for the official ending).",
+}
+
+
 def focus_layer(f):
-    note = {
-        "open": "Provisional gameplay. Geography, resources and neighbours are mod provenance.",
-        "ulysses": "Provisional gameplay, opened by the official Ulysses announcement (ACES Chronicle, 1996 / 04.20).",
-        "coup": "Provisional gameplay, opened by the official Usea-wide coup (ACES Chronicle, 1997 / 05.30).",
-        "stonehenge": "Provisional gameplay, opened by the official completion of Stonehenge (ACES Chronicle, 1998 / 06.19).",
-        "impact": "Provisional gameplay, opened by the official impact (ACES Chronicle, 1999 / 07.08).",
-        "closure": "Provisional gameplay, opened by the official Erusean refugee closure (ACES Chronicle, 2000 / 04.21).",
-        "late": "Provisional gameplay for the 2003-2005 war years (ACES Chronicle, 2003 / SUMMER onward).",
-        "war": "Provisional gameplay. The war it answers is official (ACES Chronicle, 2003 / SUMMER onward).",
-        "isaf": "Provisional gameplay. ISAF's founding is official (ACES Chronicle, 2003 / 08.22).",
-        "averted": "Provisional gameplay on the averted-war alternative; in the official chronology the war happens.",
-        "postwar": "Provisional gameplay after the Continental War outcome (ACES Chronicle, 2005 / 09.19 for the official ending).",
-    }[f.era]
-    return note
+    """The source note for a focus's era. Recorded in the ledger, never in player text."""
+    return ERA_NOTES[f.era]
 
 
 def build_state_parts(state, parts):
@@ -481,7 +484,7 @@ def build(states):
     loc("ac_ud_minors_b_programmes_desc", "National programmes of the smaller Usean states. Each one is paid in political power and institutional capacity, and through the fiscal model when it is ready. Provisional gameplay.")
     loc("ac_ud_minb_programme_cooldown", "A national programme was started within its cooldown")
     OUT["localisation/english/ac_ud_minors_b_l_english.yml"] = "\ufeffl_english:\n" + "".join(
-        ' %s:0 "%s"\n' % (k, v) for k, v in sorted(LOC.items()))
+        ' %s:0 "%s"\n' % (k, seams.strip_layer_notes(v)) for k, v in sorted(LOC.items()))
     counts = {s.TAG: len(s.FOCUSES) for s in states}
     budget = {"package": PKG, "marker": None, "focuses": counts,
               "trees": {tree_id(s.TAG): len(s.FOCUSES) for s in states}, "events": sum(len(s.EVENTS) for s in states)}
@@ -492,7 +495,7 @@ def build(states):
 
 def ledger(states):
     from ledger import render
-    return render(states, event_ids, regime_name, office_id, tree_id, fid)
+    return render(states, event_ids, regime_name, office_id, tree_id, fid, ERA_NOTES)
 
 
 def all_states():

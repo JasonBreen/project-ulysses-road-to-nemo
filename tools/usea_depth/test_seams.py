@@ -72,6 +72,11 @@ class Seams(unittest.TestCase):
         self.assertIn("fewer than 3 paragraphs", seams.event_problems(short))
         long = seams.event_text([" ".join(["word"] * 70)] * 3, "Official", "ACES Chronicle 1996 / 04.20")
         self.assertEqual([], seams.event_problems(long))
+        self.assertNotIn("Official", long)
+        self.assertEqual("Official: ACES Chronicle 1996 / 04.20", seams.layer_note("Official", "ACES Chronicle 1996 / 04.20"))
+        self.assertIn("source-layer line in player text", seams.event_problems(long + "\n\nProvisional gameplay."))
+        with self.assertRaises(ValueError):
+            seams.event_text(["x"], "Canon")
         name, effect = seams.regime_effect("eru", "constitution", "democratic", "ERU_ud_cabinet_office", "conservatism", True)
         self.assertEqual("ac_ud_eru_regime_constitution", name)
         self.assertEqual([], seams.political_violations(effect))

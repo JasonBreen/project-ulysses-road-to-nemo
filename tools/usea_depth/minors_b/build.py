@@ -296,7 +296,7 @@ def validate(state):
         text = seams.event_text(e.paragraphs, e.layer, e.citation)
         problems = seams.event_problems(text)
         need(not problems, state, key, "event text: " + ", ".join(problems))
-        words = len(text.rsplit("\n\n", 1)[0].split())
+        words = len(text.split())
         need(words >= (260 if e.slug in turns else 200), state, key,
              "%d words; political turns need 260 and other events 200" % words)
         need("—" not in text and "–" not in text, state, key, "use plain hyphens, not dashes")

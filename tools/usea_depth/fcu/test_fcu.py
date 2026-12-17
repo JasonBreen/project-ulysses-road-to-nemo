@@ -235,14 +235,15 @@ class CentralUsea(unittest.TestCase):
         for value in own.values():
             self.assertFalse(set(value) & set("“”‘’"), value[:60])
 
-    def test_events_are_long_form_with_source_lines(self):
+    def test_events_are_long_form_without_source_lines(self):
         own = loc_keys(LOC)
         for number, e in N.EVENTS.items():
             keys = ["%s.d.%s" % (e["id"], "abc"[i]) for i in range(len(e["variants"]))] or [e["id"] + ".d"]
             for key in keys:
                 body = own[key].replace("\\n", "\n").replace('\\"', '"')
                 self.assertEqual([], seams.event_problems(body), key)
-                self.assertTrue(body.rsplit("\n\n", 1)[-1].startswith(seams.LAYERS), key)
+                self.assertFalse(seams.has_layer_line(body), key)
+            self.assertIn(e["layer"], seams.LAYERS, number)
         self.assertGreaterEqual(len(N.EVENTS) * 5, len(C.FOCUSES) - 10, "About one event per five focuses")
 
     def test_icons_shines_and_textures_are_mod_art(self):

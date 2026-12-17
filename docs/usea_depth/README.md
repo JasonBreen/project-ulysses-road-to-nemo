@@ -147,7 +147,7 @@ Everything else is provisional gameplay or mod provenance, and is labelled as su
 **Events.**
 
 - Branch openers, political turns and era transitions fire long-form events.
-- Each one has at least three paragraphs and 180 words, ends with a source-layer line, and uses no curly quotes. Build them with `seams.event_text()` and check them with `seams.event_problems()`.
+- Each one has at least three paragraphs and 180 words, carries no source-layer line in player text (the layer and citation go in the package ledger; see `docs/WRITING_STYLE.md`), and uses no curly quotes. Build them with `seams.event_text()` and check them with `seams.event_problems()`.
 
 **Other rules.**
 

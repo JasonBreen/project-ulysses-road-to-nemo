@@ -27,7 +27,8 @@ SCENES={12:('dispatch','Erusea closes its border'),25:('accord','A continental a
 74:('operations','Stonehenge engineers escape'),75:('operations','Ice Creek landing'),
 76:('operations','San Salvacion'),77:('operations','Whiskey Corridor'),
 50:('assessment','Farbanti falls'),51:('dispatch','Erusea wins the Continental War'),
-52:('accord','An armistice in Usea'),62:('institution','Erusea provisional government')}
+52:('accord','An armistice in Usea'),62:('institution','Erusea provisional government'),
+80:('dispatch','Letters from Los Canas'),81:('accord','The Long Quiet'),82:('accord','Both Sides of the Wire')}
 
 def news_picture(number,old_picture):
     family,_=SCENES[number]

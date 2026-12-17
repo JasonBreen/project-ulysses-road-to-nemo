@@ -14,7 +14,7 @@ def cell(text):
     return str(text).replace("|", "/").replace("\n", " ")
 
 
-def render(states, event_ids, regime_name, office_id, tree_id, fid):
+def render(states, event_ids, regime_name, office_id, tree_id, fid, era_notes=None):
     lines = [
         "# Usea Depth: minors B ledger",
         "",
@@ -85,6 +85,13 @@ def render(states, event_ids, regime_name, office_id, tree_id, fid):
         for e in s.EVENTS:
             lines.append("| `%s` | %s | %s | %s%s |" % (ids[e.slug], cell(e.title), ", ".join(sources.get(e.slug, [])),
                                                       e.layer, (": " + cell(e.citation)) if e.citation else ""))
+    if era_notes:
+        lines += ["", "## Focus source layers by era", "",
+                  "Focus descriptions carry no source-layer line in player text (docs/WRITING_STYLE.md). Each focus's layer follows its era:", "",
+                  "| Era | Focuses | Source layer |", "| --- | --- | --- |"]
+        for era, note in era_notes.items():
+            count = sum(1 for s in states for f in s.FOCUSES if f.era == era)
+            lines.append("| `%s` | %d | %s |" % (era, count, cell(note)))
     lines += ["", "## Lore, geography and design rows", "",
               "| Claim or identifier | Source layer | Citation or reference | Affected IDs | Status |", "| --- | --- | --- | --- | --- |"]
     for s in states:

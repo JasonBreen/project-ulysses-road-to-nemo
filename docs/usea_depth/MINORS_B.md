@@ -140,6 +140,24 @@ Every event body is built with `seams.event_text()` and passes `seams.event_prob
 | `ac_ud_minb.706` | Between the Armies | focus `SHI_ud_war_on_the_continent` | Provisional gameplay: Erusea's invasion of San Salvacion is official (ACES Chronicle, 2003 / SUMMER) |
 | `ac_ud_minb.707` | Shilage After the War | focus `SHI_ud_shilage_after_the_war` | Provisional gameplay: the war's official end is ACES Chronicle, 2005 / 09.19; Shilage's part in it is not |
 
+## Focus source layers by era
+
+Focus descriptions carry no source-layer line in player text (docs/WRITING_STYLE.md). Each focus's layer follows its era:
+
+| Era | Focuses | Source layer |
+| --- | --- | --- |
+| `open` | 268 | Provisional gameplay. Geography, resources and neighbours are mod provenance. |
+| `ulysses` | 34 | Provisional gameplay, opened by the official Ulysses announcement (ACES Chronicle, 1996 / 04.20). |
+| `coup` | 5 | Provisional gameplay, opened by the official Usea-wide coup (ACES Chronicle, 1997 / 05.30). |
+| `stonehenge` | 7 | Provisional gameplay, opened by the official completion of Stonehenge (ACES Chronicle, 1998 / 06.19). |
+| `impact` | 19 | Provisional gameplay, opened by the official impact (ACES Chronicle, 1999 / 07.08). |
+| `closure` | 24 | Provisional gameplay, opened by the official Erusean refugee closure (ACES Chronicle, 2000 / 04.21). |
+| `late` | 0 | Provisional gameplay for the 2003-2005 war years (ACES Chronicle, 2003 / SUMMER onward). |
+| `war` | 22 | Provisional gameplay. The war it answers is official (ACES Chronicle, 2003 / SUMMER onward). |
+| `isaf` | 2 | Provisional gameplay. ISAF's founding is official (ACES Chronicle, 2003 / 08.22). |
+| `averted` | 6 | Provisional gameplay on the averted-war alternative; in the official chronology the war happens. |
+| `postwar` | 7 | Provisional gameplay after the Continental War outcome (ACES Chronicle, 2005 / 09.19 for the official ending). |
+
 ## Lore, geography and design rows
 
 | Claim or identifier | Source layer | Citation or reference | Affected IDs | Status |

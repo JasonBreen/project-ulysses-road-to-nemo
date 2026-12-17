@@ -108,7 +108,7 @@ def reviewed_ucw_updates():
     files = json.loads((ROOT / 'tools/ac_campaigns/reviewed_owner_updates.json').read_text())['files']
     previous = files[UCW]
     receipt = json.loads((ROOT / 'tools/usea_depth/npt/reviewed_owner_updates.json').read_text())
-    row = validate_hosting(previous, receipt, (ROOT / UCW).read_text(encoding='utf-8-sig'))
+    row = validate_hosting(previous, receipt, strip_flavour_hooks((ROOT / UCW).read_text(encoding='utf-8-sig')))
     # Compose the two explicit deltas back to the unchanged original protected capture.
     files[UCW] = {**previous, 'new_sha256': row['new_sha256'],
                   'changed': previous['changed'] + [HOSTING],
@@ -118,7 +118,73 @@ def reviewed_ucw_updates():
                                                   **row['reviewed_function_ast_sha256']},
                   'unchanged_function_ast_sha256': {k: v for k, v in previous['unchanged_function_ast_sha256'].items()
                                                    if k != HOSTING}}
+    hosted = files[UCW]
+    receipt = json.loads((ROOT / 'tools/writing_flavour_owner_updates.json').read_text())
+    row = validate_flavour(hosted, receipt, (ROOT / UCW).read_text(encoding='utf-8-sig'))
+    files[UCW] = {**hosted, 'new_sha256': row['new_sha256'],
+                  'changed': hosted['changed'] + sorted(FLAVOUR_HOOKS),
+                  'old_changed_function_ast_sha256': {**hosted['old_changed_function_ast_sha256'],
+                                                     **row['old_changed_function_ast_sha256']},
+                  'reviewed_function_ast_sha256': {**hosted['reviewed_function_ast_sha256'],
+                                                  **row['reviewed_function_ast_sha256']},
+                  'unchanged_function_ast_sha256': {k: v for k, v in hosted['unchanged_function_ast_sha256'].items()
+                                                   if k not in FLAVOUR_HOOKS}}
     return files
+
+
+# Writing pass 1 (docs/WRITING_STYLE.md), be5cc2b4 based on c33ebefa: three effect-free
+# flavour news calls, each exactly once after its existing anchor. Nothing else may change.
+FLAVOUR_HOOKS = {
+    'ac_ucw_avert_war': ('\t\tnews_event = { id = ac_ucw.25 days = 1 }\n',
+                         '\t\tnews_event = { id = ac_ucw.81 days = 365 }\n'),
+    'ac_ucw_stage_los_canas': ('\t\t\t\tadd_timed_idea = { idea = ac_ucw_eru_offensive days = 180 }\n\t\t\t}\n\t\t}\n\n',
+                               '\t\tnews_event = { id = ac_ucw.80 days = 21 }\n'),
+    'ac_ucw_record_stalemate': ('\t\tnews_event = { id = ac_ucw.52 days = 1 }\n',
+                                '\t\tnews_event = { id = ac_ucw.82 days = 120 }\n'),
+}
+
+
+def strip_flavour_hooks(text):
+    """Remove the three reviewed flavour calls, each required exactly once at its anchor."""
+    source = text.replace('\r\n', '\n')
+    for anchor, hook in FLAVOUR_HOOKS.values():
+        if source.count(hook) != 1 or source.count(anchor + hook) != 1:
+            raise ValueError('Flavour hook must follow its existing anchor exactly once')
+        source = source.replace(anchor + hook, anchor)
+    return source
+
+
+def validate_flavour(previous, receipt, text):
+    """Allow only the reviewed flavour calls on top of the composed hosting contract."""
+    if (receipt['schema'] != 1 or
+        receipt['source_base_commit'] != 'c33ebefa72326cc17f5d4fe440294de5032d3370' or
+        receipt['reviewed_change_commit'] != 'be5cc2b4b94686d0e31ec4c8bb7d10c2ba8323a7' or
+        set(receipt['files']) != {UCW}):
+        raise ValueError('Unexpected flavour receipt scope')
+    row = receipt['files'][UCW]
+    names = set(FLAVOUR_HOOKS)
+    existing = {**previous['unchanged_function_ast_sha256'], **previous['reviewed_function_ast_sha256']}
+    if (row['old_sha256'] != previous['new_sha256'] or row['added'] or row['removed'] or
+        set(row['changed']) != names or
+        row['old_changed_function_ast_sha256'] != {k: existing[k] for k in names} or
+        set(row['reviewed_function_ast_sha256']) != names or
+        row['unchanged_function_ast_sha256'] != {k: v for k, v in existing.items() if k not in names}):
+        raise ValueError('Flavour receipt changed an existing source contract')
+    source = text.replace('\r\n', '\n')
+    if hashlib.sha256(strip_flavour_hooks(source).encode()).hexdigest() != previous['new_sha256']:
+        raise ValueError('UCW source differs beyond the reviewed flavour hooks')
+    if hashlib.sha256(source.encode()).hexdigest() != row['new_sha256']:
+        raise ValueError('Flavour source digest changed')
+    nodes = parse(source)
+    found = [name for name, _, _ in nodes]
+    expected = {**row['unchanged_function_ast_sha256'], **row['reviewed_function_ast_sha256']}
+    if len(found) != len(set(found)) or set(found) != set(expected):
+        raise ValueError('Flavour source contains unreviewed effects')
+    for name, _, body in nodes:
+        actual = hashlib.sha256(json.dumps(body, separators=(',', ':')).encode()).hexdigest()
+        if actual != expected[name]:
+            raise ValueError('Flavour source changed effect ' + name)
+    return row
 
 
 # PR #89, f70dc7b5e7b4bf5649cbaad815388a00c9a974b7, based on d3c17cc9.

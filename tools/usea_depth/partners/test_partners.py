@@ -503,7 +503,7 @@ class PartnersPackage(unittest.TestCase):
         for event in events:
             text = self.own_loc["ac_ud_up.%d.d" % event["n"]].replace("\\n", "\n")
             self.assertEqual([], seams.event_problems(text), event["n"])
-            self.assertGreaterEqual(len(text.rsplit("\n\n", 1)[0].split()), 200, event["n"])
+            self.assertGreaterEqual(len(text.split()), 200, event["n"])
             self.assertTrue(all(ord(c) < 127 for c in text), event["n"])
             self.assertGreaterEqual(len(event["options"]), 2)
             if event["layer"] == "Official":

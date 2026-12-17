@@ -206,9 +206,11 @@ class Source(unittest.TestCase):
         self.assertIn("date < 2007.9.26", effects)
         self.assertIn("ac_fe_late_start_skipped", effects)
         loc = (MOD / "localisation/english/ac_free_erusea_l_english.yml").read_text(encoding="utf-8-sig")
-        # The sourced fact appears in player text in-world; its citation and the prolonged route's layer
-        # live in the wave ledger, not the localisation (docs/WRITING_STYLE.md).
-        self.assertIn("On 26 September 2006, Mobius 1 defeated Free Erusea's armed insurrection.", loc)
+        # The sourced fact appears in player text in-world and undated, because the insurrection may start
+        # as late as September 2007; its date, citation and the prolonged route's layer live in the wave
+        # ledger, not the localisation (docs/WRITING_STYLE.md).
+        self.assertIn("Mobius 1 has defeated Free Erusea's armed insurrection.", loc)
+        self.assertNotIn("26 September 2006", loc)
         self.assertNotIn("provisional gameplay", loc.lower())
         self.assertNotIn("no end date is claimed", loc)
         ledger = (ROOT / "docs/CONTENT_WAVES_A_D.md").read_text(encoding="utf-8")

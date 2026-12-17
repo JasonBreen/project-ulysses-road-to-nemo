@@ -367,14 +367,14 @@ def owner():
 
     loc.update({
         "ac_fe.1.t": "The Free Erusea Insurrection",
-        "ac_fe.1.d": "Free Erusea has begun an armed insurrection in Erusea, a year after the provisional government was established under ISAF oversight.\n\nThe first reports arrive on the night shift: a district office burned, a convoy stopped on a mountain road, leaflets in the morning markets calling the provisional government a puppet of its conquerors. The cabinet in Farbanti had been expecting something like this. It had hoped it would take longer.\n\nWhether it ends quickly or drags on for years may depend on how fast Central Usea answers.",
+        "ac_fe.1.d": "Free Erusea has begun an armed insurrection against the provisional government that ISAF installed after the war.\n\nThe first reports arrive on the night shift: a district office burned, a convoy stopped on a mountain road, leaflets in the morning markets calling the provisional government a puppet of its conquerors. The cabinet in Farbanti had been expecting something like this. It had hoped it would take longer.\n\nWhether it ends quickly or drags on for years may depend on how fast Central Usea answers.",
         "ac_fe.1.a": "The provisional government and its partners must answer it.",
         "ac_fe.5.t": "Free Erusea Takes Up Arms",
         "ac_fe.5.d": "Free Erusea has begun an armed insurrection in Erusea, and the provisional government is asking, carefully, what ISAF intends to do about it.\n\nThe allied command can answer at once and send Mobius 1. Or the federation can leave the response to Farbanti, and let the provisional government prove it can stand on its own. That would take longer, and Erusea would carry the cost.",
         "ac_fe.5.a": "Send Mobius 1.",
         "ac_fe.5.b": "Leave the response to the provisional government.",
         "ac_fe.6.t": "Free Erusea Is Defeated",
-        "ac_fe.6.d": "On 26 September 2006, Mobius 1 defeated Free Erusea's armed insurrection.\n\n\"Target destroyed. That's the last of them.\"\n\nThe provisional government and its partners now face the aftermath: the grievances the insurrection used, the offices it closed and the records it left behind.",
+        "ac_fe.6.d": "Mobius 1 has defeated Free Erusea's armed insurrection.\n\n\"Target destroyed. That's the last of them.\"\n\nThe provisional government and its partners now face the aftermath: the grievances the insurrection used, the offices it closed and the records it left behind.",
         "ac_fe.6.a": "Turn to the aftermath.",
         "ac_fe.2.t": "The Insurrection Outpaces the Response",
         "ac_fe.2.d": "District reports describe offices closed for weeks, officials who no longer travel and services that have stopped reaching whole communities. The cabinet's current measures are not keeping pace. Ministers can ask the oversight partners for help under Erusean command, or take emergency powers for six months and answer alone.",

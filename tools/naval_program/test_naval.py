@@ -160,10 +160,11 @@ class Sources(unittest.TestCase):
         relative='mod/2985041246/common/scripted_effects/ac_ucw.txt'
         self.assertEqual({relative},set(files));row=files[relative]
         self.assertEqual([],row['added']);self.assertEqual([],row['removed'])
-        changed={'ac_ucw_eru_war_tick','ac_ucw_destroy_megalith','ac_ucw_stage_north_point'}
+        changed={'ac_ucw_eru_war_tick','ac_ucw_destroy_megalith','ac_ucw_stage_north_point',
+                 'ac_ucw_avert_war','ac_ucw_stage_los_canas','ac_ucw_record_stalemate'}
         self.assertEqual(changed,set(row['changed']))
         self.assertEqual(changed,set(row['reviewed_function_ast_sha256']))
-        old=row['unchanged_function_ast_sha256'];self.assertEqual(24,len(old))
+        old=row['unchanged_function_ast_sha256'];self.assertEqual(21,len(old))
         self.assertFalse(set(old)&changed)
         current={key:body for key,_,body in read(ROOT/relative)}
         self.assertEqual(set(old)|changed,set(current))

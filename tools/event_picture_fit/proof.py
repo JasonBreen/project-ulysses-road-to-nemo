@@ -38,6 +38,9 @@ def restore(relative,nodes):
         if len(picture)!=1:raise ValueError('Missing/duplicate reviewed picture control')
         picture[0][2]=old;seen.add(ident)
     if seen!=set(allowed):raise ValueError('Missing reviewed news event: '+str(set(allowed)-seen))
+    if relative=='events/ac_ucw.txt':
+        from event_picture_fit.flavour import strip_flavour
+        result=strip_flavour(result)
     return result
 
 def assert_picture_only(relative,nodes):

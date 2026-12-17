@@ -168,6 +168,7 @@ if ($aftermathExitCode -ne 0) {
 & $pythonHost (Join-Path $PSScriptRoot 'Test-StrangerealProjects.py') --mod-root $ModRoot; if ($LASTEXITCODE -ne 0) { Write-Error 'Strangereal special project checks failed.'; exit 1 }
 
 & $pythonHost (Join-Path $PSScriptRoot 'usea_depth\run_checks.py'); if ($LASTEXITCODE -ne 0) { Write-Error 'Usea Depth checks failed.'; exit 1 }
+& $pythonHost (Join-Path $PSScriptRoot 'Test-WritingStyle.py') --mod-root $ModRoot; if ($LASTEXITCODE -ne 0) { Write-Error 'Writing-style checks failed (docs/WRITING_STYLE.md).'; exit 1 }
 $startupArguments = @((Join-Path $PSScriptRoot 'Test-VanillaStartupHazards.py'), '--mod-root', $ModRoot)
 if ($ReferenceGameRoot) { $startupArguments += @('--reference-game-root', $ReferenceGameRoot) }
 & $pythonHost @startupArguments; if ($LASTEXITCODE -ne 0) { Write-Error 'Vanilla startup hazard checks failed.'; exit 1 }

@@ -271,7 +271,7 @@ domestic_review|A Domestic Review after Refusal|A foreign refusal does not remov
 response_docket|Close the Emergency Response Docket|The docket records accepted commitments, interrupted work and the chosen oversight policy. It prepares the country for a recovery assessment under the actual settlement.|document|peace
 """,
 """
-reopen_inspection|Reopen the Inspection Office|Recovery begins by finding responsible officials and usable evidence. Reopening the office does not imply that every emergency decision can be reconstructed.|assembly|document
+reopen_inspection|Reopen the Inspection Office|Recovery begins by finding responsible officials and usable evidence. Some emergency decisions were never written down, and the inspectors know they will not find them all.|assembly|document
 obligation_settlement|Settle the Outstanding Obligations|Each outstanding demand requires an answer under the conditions that now exist. The desk will distinguish a valid continuing commitment from an expired emergency claim.|scales|command
 actual_terms|Record the Actual Settlement Terms|The records service must describe the country and obligations that survived. It will not assume victory, independence or an unaltered command chain merely because a date has passed.|document|peace
 civilian_oversight|Retain Civilian Oversight|A protected civilian review supports confidence after the emergency. It places a continuing political burden on institutions expected to explain difficult decisions.|scales|civil

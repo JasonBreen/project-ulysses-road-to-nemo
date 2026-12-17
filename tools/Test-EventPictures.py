@@ -23,7 +23,7 @@ class EventPictures(unittest.TestCase):
         self.assertEqual([5,5],geometry['country_event']['position']);self.assertEqual(215,geometry['country_event']['right_obstacle'])
         self.assertEqual([59,91],geometry['news_event']['position']);self.assertEqual(260,geometry['news_event']['lower_obstacle'])
     def test_all_actual_requested_consumers_resolve_and_fit(self):
-        self.assertEqual(425,self.report['explicit_consumers']);self.assertEqual({'country_event':401,'news_event':24},self.report['counts'])
+        self.assertEqual(428,self.report['explicit_consumers']);self.assertEqual({'country_event':401,'news_event':27},self.report['counts'])
         self.assertEqual(32,len(self.report['implicit_picture_events']));self.assertTrue(all(r['hidden'] for r in self.report['implicit_picture_events']))
         for row in self.report['consumers']:
             with self.subTest(event=row['id']):
@@ -107,10 +107,15 @@ class EventPictures(unittest.TestCase):
                 with self.subTest(control=target):
                     nodes=parse(original);self.assertTrue(mutate(nodes,target));path.write_text(render(nodes))
                     with self.assertRaisesRegex(ValueError,'Orientation'):consumers.controls(mod)
-    def test_only24_reviewed_news_bindings_changed_in_whole_event_ast(self):
-        self.assertEqual(24,sum(len(reviewed(p)) for p in self.contract['original_event_sources']))
+    def test_only27_reviewed_news_bindings_changed_in_whole_event_ast(self):
+        self.assertEqual(27,sum(len(reviewed(p)) for p in self.contract['original_event_sources']))
         for relative in self.contract['original_event_sources']:
             assert_picture_only(relative,parse((MOD/relative).read_text()))
+    def test_flavour_news_events_stay_effect_free(self):
+        relative='events/ac_ucw.txt';original=parse((MOD/relative).read_text(encoding='utf-8-sig'))
+        nodes=copy.deepcopy(original);body=next(v for k,_,v in nodes if k=='news_event' and get(v,'id')=='ac_ucw.80')
+        get(body,'option').append(['add_stability','=','0.05'])
+        with self.assertRaisesRegex(ValueError,'Flavour news event'):assert_picture_only(relative,nodes)
     def test_picture_restoration_does_not_allow_reward_text_or_country_picture_changes(self):
         relative='events/ac_anea.txt';original=parse((MOD/relative).read_text())
         for mutation in ('reward','desc','country_picture'):
@@ -140,8 +145,8 @@ class EventPictures(unittest.TestCase):
             with self.subTest(mutation=mutation),self.assertRaisesRegex(ValueError,'Non-picture'):
                 assert_picture_only(relative,nodes)
 
-    def test_new_ucw_news_is_original_distinct_and_all21_scenes_are_explicit(self):
-        manifest=json.loads((HERE/'ucw_assets.json').read_text());self.assertEqual(6,len(manifest['assets']));self.assertEqual(21,len(manifest['consumers']))
+    def test_new_ucw_news_is_original_distinct_and_all24_scenes_are_explicit(self):
+        manifest=json.loads((HERE/'ucw_assets.json').read_text());self.assertEqual(6,len(manifest['assets']));self.assertEqual(24,len(manifest['consumers']))
         self.assertEqual(6,len({r['sha256'] for r in manifest['assets']}))
         for row in manifest['assets']:
             self.assertIn('original procedural',row['source_layer'])

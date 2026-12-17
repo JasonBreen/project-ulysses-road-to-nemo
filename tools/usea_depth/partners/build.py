@@ -149,7 +149,7 @@ def focus_node(row, exclusive):
 
 
 def loc_line(key, value):
-    value = value.replace("\n", "\\n").replace('"', "'")
+    value = seams.strip_layer_notes(value).replace("\n", "\\n").replace('"', "'")
     return ' %s:0 "%s"' % (key, value)
 
 

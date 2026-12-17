@@ -296,7 +296,7 @@ def localisation(script):
             put(name, FLAG_LABELS[name])
         else:
             raise ValueError("Package flag without a readable label: " + name)
-    body = "l_english:\n" + "".join(' %s:0 "%s"\n' % (key, yml(value)) for key, value in rows.items())
+    body = "l_english:\n" + "".join(' %s:0 "%s"\n' % (key, yml(seams.strip_layer_notes(value))) for key, value in rows.items())
     return "\ufeff" + body
 
 

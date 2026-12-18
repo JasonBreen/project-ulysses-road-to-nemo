@@ -32,7 +32,7 @@ ac_fac_diplomacy = {
  }
  ac_fac_dissolve_bloc_decision = {
   cost = 25 visible = { ac_fac_managed = yes }
-  available = { has_war = no NOT = { any_faction_member = { has_war = yes } } }
+  available = { has_war = no NOT = { any_allied_country = { has_war = yes } } }
   complete_effect = { dismantle_faction = yes clr_country_flag = ac_fac_chartered ac_sub_refresh = yes }
   ai_will_do = { base = 0 }
  }
@@ -51,7 +51,7 @@ ac_fac_diplomacy = {
   cost = 75 visible = { has_dlc = "No Compromise, No Surrender" is_faction_leader = yes }
   available = {
    ac_fac_can_act = yes has_faction_research_unlocked = no
-   any_faction_member = { ac_sub_chair_valid = yes check_variable = { ac_sub_research = 1 } }
+   OR = { AND = { ac_sub_chair_valid = yes check_variable = { ac_sub_research = 1 } } any_allied_country = { ac_sub_chair_valid = yes check_variable = { ac_sub_research = 1 } } }
   }
   complete_effect = { set_faction_research_unlocked = yes }
   ai_will_do = { base = 0 }
@@ -60,7 +60,7 @@ ac_fac_diplomacy = {
   cost = 75 visible = { has_dlc = "No Compromise, No Surrender" is_faction_leader = yes }
   available = {
    ac_fac_can_act = yes has_faction_military_unlocked = no
-   any_faction_member = { ac_sub_chair_valid = yes check_variable = { ac_sub_mobility = 1 } }
+   OR = { AND = { ac_sub_chair_valid = yes check_variable = { ac_sub_mobility = 1 } } any_allied_country = { ac_sub_chair_valid = yes check_variable = { ac_sub_mobility = 1 } } }
   }
   complete_effect = { set_faction_military_unlocked = yes }
   ai_will_do = { base = 0 }
@@ -95,7 +95,7 @@ ac_fac_councils = {
   ai_will_do = {
    base = 1
    modifier = { factor = 0 NOT = { ac_sub_full_valid = yes } }
-   modifier = { factor = 0 check_variable = { ac_fac_industry >= 30 } }
+   modifier = { factor = 0 check_variable = { var = ac_fac_industry value = 30 compare = greater_than_or_equals } }
   }
  }
  ac_corp_support_engineering_decision = {
@@ -121,7 +121,7 @@ ac_fac_councils = {
   cost = 50 days_re_enable = 180 visible = { has_dlc = "Arms Against Tyranny" }
   available = {
    ac_fac_can_act = yes any_military_industrial_organization = { always = yes }
-   check_variable = { ac_corp_engineering >= 40 }
+   check_variable = { var = ac_corp_engineering value = 40 compare = greater_than_or_equals }
   }
   complete_effect = { every_military_industrial_organization = { add_mio_funds = 25 } }
   ai_will_do = { base = 0 }
@@ -197,7 +197,7 @@ ac_sub_council = {
 
  ac_sub_invest_mobility_decision = {
   cost = 35 visible = { ac_sub_full_valid = yes }
-  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_mobility = 0 } check_variable = { ac_fac_security >= 30 } }
+  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_mobility = 0 } check_variable = { var = ac_fac_security value = 30 compare = greater_than_or_equals } }
   complete_effect = { ac_sub_invest_mobility_effect = yes } ai_will_do = { base = 1 }
  }
  ac_sub_enact_mobility_decision = {
@@ -214,7 +214,7 @@ ac_sub_council = {
 
  ac_sub_invest_procurement_decision = {
   cost = 35 visible = { ac_sub_full_valid = yes }
-  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_procurement = 0 } check_variable = { ac_fac_industry >= 30 } }
+  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_procurement = 0 } check_variable = { var = ac_fac_industry value = 30 compare = greater_than_or_equals } }
   complete_effect = { ac_sub_invest_procurement_effect = yes } ai_will_do = { base = 1 }
  }
  ac_sub_enact_procurement_decision = {
@@ -231,7 +231,7 @@ ac_sub_council = {
 
  ac_sub_invest_research_decision = {
   cost = 35 visible = { ac_sub_full_valid = yes }
-  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_research = 0 } check_variable = { ac_corp_engineering >= 30 } }
+  available = { ac_sub_can_invest = yes check_variable = { ac_sub_invest_research = 0 } check_variable = { var = ac_corp_engineering value = 30 compare = greater_than_or_equals } }
   complete_effect = { ac_sub_invest_research_effect = yes } ai_will_do = { base = 1 }
  }
  ac_sub_enact_research_decision = {

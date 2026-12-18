@@ -63,7 +63,7 @@ def common():
     for state, text in [('paid', 'The fiscal owner accepted the operation payment'), ('running', 'The funded operation is in progress'), ('failed', 'The operation was interrupted; no completion reward was granted')]:
         flag('ac_wc_' + state, text)
     budget = ('OR = { AND = { ac_macro_ready = yes check_variable = { ac_macro_arrears = 0 } '
-              'check_variable = { ac_macro_cash >= 0.02 } } '
+              'check_variable = { var = ac_macro_cash value = 0.02 compare = greater_than_or_equals } } '
               'has_game_rule = { rule = ac_economy option = disabled } '
               'has_game_rule = { rule = ac_economy option = experimental } }')
     triggers = block('ac_wc_can_pay', block('custom_trigger_tooltip', 'tooltip = ac_wc_budget_tt\n' + budget))

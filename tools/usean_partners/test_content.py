@@ -71,10 +71,16 @@ class World(ucw.World):
         for key, op, value in body:
             if key in ("tag", "original_tag"):
                 result = (country.tag if key == "tag" else country.original) == value
-            elif key == "political_power":
+            elif key == "has_political_power":
                 result = self.compare(country.pp, op, float(value))
             elif key == "check_variable":
-                var, operation, operand = value[0]
+                if value[0][0] == "var":
+                    data = fields(value)
+                    var, operand = data["var"], data["value"]
+                    operation = {"equals": "=", "greater_than": ">", "less_than": "<",
+                                 "greater_than_or_equals": ">=", "less_than_or_equals": "<="}[data["compare"]]
+                else:
+                    var, operation, operand = value[0]
                 result = self.compare(self.number(var, country), operation, self.number(operand, country))
             elif key == "ac_pol_active":
                 result = (country.politics and country.exists and not country.capitulated) == (value == "yes")

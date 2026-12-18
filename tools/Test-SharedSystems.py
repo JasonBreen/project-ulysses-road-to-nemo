@@ -42,8 +42,8 @@ class World(FiscalWorld):
         for key, op, value in nodes:
             if key == 'original_tag': answer = context.original_tag == value
             elif key == 'has_government': answer = context.government == value
-            elif key == 'political_power':
-                answer = {'>=': context.pp >= D(value), '>': context.pp > D(value), '=': context.pp == D(value)}[op]
+            elif key == 'has_political_power':
+                answer = {'>': context.pp > D(value), '<': context.pp < D(value)}[op]
             elif key == 'has_idea': answer = value in context.ideas
             else: answer = super().trigger([(key, op, value)], context, temp, root, previous)
             answers.append(answer)

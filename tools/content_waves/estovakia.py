@@ -408,7 +408,7 @@ def owner():
     negotiate = block("EVA_ecw_negotiate",
         "icon = ac_ecw_EVA_ecw_negotiate\nallowed = { tag = EVA original_tag = EVA }\n"
         "visible = { ac_ecw_running = yes has_global_flag = ac_ecw_war_running has_country_flag = EVA_ecw_talks_policy_a_done }\n"
-        "available = { ac_ecw_settlement_earned = yes political_power >= 50 }\ncost = 0\n" +
+        "available = { ac_ecw_settlement_earned = yes NOT = { has_political_power < 50 } }\ncost = 0\n" +
         block("complete_effect", "ac_ecw_negotiate = yes") + "ai_will_do = { base = 5 }\n")
     custom = block("defined_text", "name = EVA_ecw_outcome_text\n" +
         block("text", "trigger = { has_global_flag = ac_ecw_negotiated }\nlocalization_key = EVA_ecw_outcome_negotiated") +

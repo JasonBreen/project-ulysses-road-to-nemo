@@ -215,3 +215,16 @@ only after validating the G: candidate.
   pre-repair economy, reconstruction and country-history text (N003, N007,
   N008). Repaired statically and recorded in BUGS.md. The remaining `>=`/`<=`
   shorthand outside the fiscal blocks is listed there as open.
+
+## 15 November 2026, static follow-up (no native run)
+
+- Read the retained 8 November `error.log` by file. About 4,400 lines in
+  mod-authored files trace to the `>=`/`<=` shorthand and the bare
+  `political_power` trigger, which the 9 November pass had left open.
+- Repaired both forms in seventeen generators and three hand-written faction
+  files, regenerated 33 mod files, and taught the offline interpreters the
+  documented forms. Also repaired the void generic AI templates, the carrier
+  naval-bomber id, the faction member trigger, one modifier and two rule
+  options. Details are in BUGS.md under the same date.
+- The static wrapper and the workflow checks pass locally. HOI4 was not
+  launched. Native retests are listed in BUGS.md.

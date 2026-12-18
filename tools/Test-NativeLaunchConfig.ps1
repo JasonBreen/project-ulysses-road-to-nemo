@@ -84,7 +84,12 @@ if ($PlanOnly) {
     Write-Output "Descriptor=$plannedDescriptor"
     Write-Output "Payload=$plannedPayload"
     Write-Output "DlcLoad=$plannedDlc"
-    Write-Output "LaunchArguments=-userdir=$profile -mod=$plannedDescriptor"
+    # Do not plan a -userdir= argument. On 1.19.4 and later it falls back to the
+    # normal Documents profile (routing smoke, 1 November 2026). A copied engine
+    # is routed by its own userdir.txt marker and launcher gameDataPath instead;
+    # tools\belkan_balance\prepare_native.py writes both.
+    Write-Output 'LaunchArguments=-gdpr-compliant'
+    Write-Output "Routing=userdir.txt marker and launcher gameDataPath in a copied engine, both set to $profile"
     Write-Output 'RuntimeIsolationProven=False'
     exit 0
 }
@@ -101,7 +106,7 @@ $dlcLoad = Resolve-ExistingPath (Get-PathOrDefault $DlcLoadPath (Join-Path $prof
 Assert-Under -Child $descriptor -Parent (Join-Path $profile 'mod') -Label 'Descriptor'
 Assert-Under -Child $payload -Parent (Join-Path $profile 'mod') -Label 'Payload'
 # HOI4 reads the selection from <userdir>\dlc_load.json, so any other file is not
-# evidence about what the -userdir profile will load.
+# evidence about what the isolated profile will load.
 $profileDlcLoad = Normalize-Path (Join-Path $profile 'dlc_load.json')
 if (-not (Normalize-Path $dlcLoad).Equals($profileDlcLoad, [StringComparison]::OrdinalIgnoreCase)) {
     throw "dlc_load.json is not the profile-local selection file: $dlcLoad (expected $profileDlcLoad)"

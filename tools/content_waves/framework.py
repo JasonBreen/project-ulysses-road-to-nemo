@@ -183,8 +183,8 @@ def compile_wave(wave, event_base=None):
     triggers[P + "_eligible"] = f"{P}_participant = yes any_owned_state = {{ always = yes }} has_capitulated = no {wave.eligible}".strip()
     triggers[P + "_active"] = f"{P}_eligible = yes has_country_flag = {P}_initialized"
     triggers[P + "_idle"] = f"NOT = {{ has_country_flag = {P}_service_active }} check_variable = {{ {P}_current_service = 0 }} NOT = {{ has_country_flag = {P}_service_cooldown }}"
-    triggers[P + "_can_fund"] = (f"{P}_active = yes has_war = no {P}_idle = yes political_power >= 35 ac_pol_active = yes "
-                                  "check_variable = { ac_pol_capacity >= 4 } OR = { ac_econ_enabled = no ac_econ_can_pay_programme = yes }")
+    triggers[P + "_can_fund"] = (f"{P}_active = yes has_war = no {P}_idle = yes NOT = {{ has_political_power < 35 }} ac_pol_active = yes "
+                                  "check_variable = { var = ac_pol_capacity value = 4 compare = greater_than_or_equals } OR = { ac_econ_enabled = no ac_econ_can_pay_programme = yes }")
     init = ""
     for variable in (P + "_current_service", P + "_elapsed", P + "_completed_services", P + "_last_delivered_days"):
         init += guard(f"NOT = {{ has_variable = {variable} }}", f"set_variable = {{ {variable} = 0 }}")

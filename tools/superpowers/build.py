@@ -109,14 +109,14 @@ def output():
         weight='base = '+('2'if fee else'0')
         if tag=='OSE'and ident.endswith('_consultation'):
             lane='public'if'_public_'in ident else'security'
-            weight='base = 2\n'+block('modifier','factor = 0\ncheck_variable = { ac_snp_ose_'+lane+' >= 30 }')
+            weight='base = 2\n'+block('modifier','factor = 0\ncheck_variable = { var = ac_snp_ose_'+lane+' value = 30 compare = greater_than_or_equals }')
         body+=block('complete_effect','custom_effect_tooltip = '+ident+'_effect_tt\n'+block('hidden_effect',effect))+block('ai_will_do',weight)
         decisions['ac_snp_'+tag.lower()+'_programmes'].append(block(ident,body))
 
     triggers['ac_snp_participant']='OR = { AND = { '+host('OSE')+' } AND = { '+host('YUK')+' } }'
     triggers['ac_snp_eligible']='ac_snp_participant = yes OR = { AND = { '+host('OSE')+' any_owned_state = { is_controlled_by = OSE } } AND = { '+host('YUK')+' any_owned_state = { is_controlled_by = YUK } } } has_capitulated = no date > 1990.12.31'
     triggers['ac_snp_active']='ac_snp_eligible = yes has_country_flag = ac_snp_initialized'
-    triggers['ac_snp_service_resources']='ac_snp_active = yes ac_pol_active = yes check_variable = { ac_pol_capacity >= 4 } OR = { ac_econ_enabled = no ac_econ_can_pay_programme = yes }'
+    triggers['ac_snp_service_resources']='ac_snp_active = yes ac_pol_active = yes check_variable = { var = ac_pol_capacity value = 4 compare = greater_than_or_equals } OR = { ac_econ_enabled = no ac_econ_can_pay_programme = yes }'
     initialize=''
     for name,value in [('ose_public',50),('ose_security',50),('ose_used',0),('yuk_civil',50),('yuk_command',50),('yuk_civil_used',0),('yuk_command_used',0),('yuk_offices',0),('completed',0),('last_interrupted',0),('last_interrupted_days',0)]:
         tag='OSE'if name.startswith('ose_')else'YUK'if name.startswith('yuk_')else None
@@ -143,10 +143,10 @@ def output():
     effects['ac_snp_reconcile']=guard('ac_snp_participant = yes has_country_flag = ac_snp_initialized',reconcile+'ac_snp_sync_standing = yes')
     standing=''
     for name,title,condition,values in [
-        ('ose_public','Osea: A Credible Civil Mandate',host('OSE')+' check_variable = { ac_snp_ose_public >= 65 }',{'stability_factor':.015,'political_power_gain':-.03}),
-        ('ose_security','Osea: Accountable Readiness Support',host('OSE')+' check_variable = { ac_snp_ose_security >= 65 }',{'army_org_factor':.015,'consumer_goods_factor':.003}),
-        ('yuk_civil','Yuktobania: Civil Allocation Priority',host('YUK')+' check_variable = { ac_snp_yuk_civil >= 60 }',{'repair_speed_factor':.02,'army_org_factor':-.005}),
-        ('yuk_command','Yuktobania: Command Allocation Priority',host('YUK')+' check_variable = { ac_snp_yuk_command >= 60 }',{'army_org_factor':.02,'consumer_goods_factor':.004})]:
+        ('ose_public','Osea: A Credible Civil Mandate',host('OSE')+' check_variable = { var = ac_snp_ose_public value = 65 compare = greater_than_or_equals }',{'stability_factor':.015,'political_power_gain':-.03}),
+        ('ose_security','Osea: Accountable Readiness Support',host('OSE')+' check_variable = { var = ac_snp_ose_security value = 65 compare = greater_than_or_equals }',{'army_org_factor':.015,'consumer_goods_factor':.003}),
+        ('yuk_civil','Yuktobania: Civil Allocation Priority',host('YUK')+' check_variable = { var = ac_snp_yuk_civil value = 60 compare = greater_than_or_equals }',{'repair_speed_factor':.02,'army_org_factor':-.005}),
+        ('yuk_command','Yuktobania: Command Allocation Priority',host('YUK')+' check_variable = { var = ac_snp_yuk_command value = 60 compare = greater_than_or_equals }',{'army_org_factor':.02,'consumer_goods_factor':.004})]:
         ident='ac_snp_'+name+'_standing';idea(ident,title,'The national register sustains this priority while retaining the political, civilian or readiness cost shown here.',values)
         standing+=guard('ac_snp_active = yes '+condition,'add_ideas = '+ident)+block('else','remove_ideas = '+ident)
     effects['ac_snp_sync_standing']=guard('ac_snp_participant = yes',standing)
@@ -156,9 +156,9 @@ def output():
     for s in SERVICES:
         tag=s.branch.tag;ident=s.id;prefix=s.prefix;unlock=focus_id(s.branch,0 if s.index==0 else 3)
         support='ac_snp_ose_'+('public'if s.index==0 else'security')
-        price='political_power >= 35'
-        if tag=='OSE':price='OR = { political_power >= 35 AND = { check_variable = { '+support+' >= 65 } political_power >= 30 } }'
-        reservations='check_variable = { ac_snp_ose_used <= '+str(3-s.weight)+' } check_variable = { '+support+' >= 30 }'if tag=='OSE'else'check_variable = { ac_snp_yuk_offices < 2 } check_variable = { var = ac_snp_yuk_'+('civil'if s.index==0 else'command')+' value = '+prefix+'_needed compare = greater_than_or_equals }'
+        price='NOT = { has_political_power < 35 }'
+        if tag=='OSE':price='OR = { NOT = { has_political_power < 35 } AND = { check_variable = { var = '+support+' value = 65 compare = greater_than_or_equals } NOT = { has_political_power < 30 } } }'
+        reservations='check_variable = { var = ac_snp_ose_used value = '+str(3-s.weight)+' compare = less_than_or_equals } check_variable = { var = '+support+' value = 30 compare = greater_than_or_equals }'if tag=='OSE'else'check_variable = { ac_snp_yuk_offices < 2 } check_variable = { var = ac_snp_yuk_'+('civil'if s.index==0 else'command')+' value = '+prefix+'_needed compare = greater_than_or_equals }'
         # YUK needed is a pure current quote, calculated by reconcile below.
         if tag=='YUK':
             lane='civil'if s.index==0 else'command'
@@ -168,7 +168,7 @@ def output():
         text(ident+'_requirements_tt',lane_note+' The scope must be unlocked and outside its cooldown. Four institutional-capacity points, the displayed political cost and any applicable programme fee must be available.')
         text(ident+'_can_start',s.title+': authorization requirements')
         triggers[ident+'_can_start']=block('custom_trigger_tooltip','tooltip = '+ident+'_requirements_tt\n'+condition).strip()
-        pay_pp=guard('check_variable = { '+support+' >= 65 }','add_political_power = -30')+block('else','add_political_power = -35')if tag=='OSE'else'add_political_power = -35\n'
+        pay_pp=guard('check_variable = { var = '+support+' value = 65 compare = greater_than_or_equals }','add_political_power = -30')+block('else','add_political_power = -35')if tag=='OSE'else'add_political_power = -35\n'
         start='clr_country_flag = ac_snp_payment_authorized\n'+guard(ident+'_can_start = yes',fee()+guard('has_country_flag = ac_snp_payment_authorized',
             'clr_country_flag = ac_snp_payment_authorized\n'+pay_pp+'set_temp_variable = { ac_pol_capacity_delta = -4 }\nac_pol_change_capacity = yes\n'+
             'set_country_flag = '+ident+'_active\n'+guard('NOT = { has_variable = '+prefix+'_start_serial }','set_variable = { '+prefix+'_start_serial = 0 }')+
@@ -189,7 +189,7 @@ def output():
             guard('has_variable = '+prefix+'_start_serial','set_variable = { '+prefix+'_last_completed_serial = '+prefix+'_start_serial }')+release+
             guard('has_country_flag = '+ident+'_wartime','set_country_flag = '+bid(s.branch)+'_last_domestic')+block('else','clr_country_flag = '+bid(s.branch)+'_last_domestic')+
             'clr_country_flag = '+ident+'_wartime\nset_country_flag = { flag = '+ident+'_cooldown days = 90 }\n'+support_reward+'ac_snp_reconcile = yes\n')
-        effects[ident+'_finish']=ident+'_progress = yes\n'+guard(ident+'_finishable = yes check_variable = { '+prefix+'_elapsed >= 90 }',finish)
+        effects[ident+'_finish']=ident+'_progress = yes\n'+guard(ident+'_finishable = yes check_variable = { var = '+prefix+'_elapsed value = 90 compare = greater_than_or_equals }',finish)
         effects[ident+'_cancel']=guard(host(tag)+' has_country_flag = '+ident+'_active',ident+'_progress = yes\n'+release+
             'set_country_flag = '+ident+'_interrupted\nset_variable = { ac_snp_last_interrupted = '+str(s.number+1)+' }\nset_variable = { ac_snp_last_interrupted_days = '+prefix+'_elapsed }\nclr_country_flag = '+ident+'_wartime\n'+('add_to_variable = { '+support+' = -3 }\n'if tag=='OSE'else'')+'ac_snp_reconcile = yes')
         # Exact due-date dispatch rejects an old/delayed timer. Weekly recovery
@@ -213,14 +213,14 @@ def output():
 
     # National political actions have real resource costs and bounded consumers.
     for lane in('public','security'):
-        ident='ac_snp_ose_'+lane+'_consultation';condition=active('OSE')+' ac_pol_active = yes political_power >= 20 check_variable = { ac_pol_capacity >= 2 } check_variable = { ac_snp_ose_'+lane+' < 50 } NOT = { has_country_flag = ac_snp_consultation_cooldown }'
+        ident='ac_snp_ose_'+lane+'_consultation';condition=active('OSE')+' ac_pol_active = yes NOT = { has_political_power < 20 } check_variable = { var = ac_pol_capacity value = 2 compare = greater_than_or_equals } check_variable = { ac_snp_ose_'+lane+' < 50 } NOT = { has_country_flag = ac_snp_consultation_cooldown }'
         effects[ident]=guard(condition,'add_political_power = -20\nset_temp_variable = { ac_pol_capacity_delta = -2 }\nac_pol_change_capacity = yes\nadd_to_variable = { ac_snp_ose_'+lane+' = 8 }\nclamp_variable = { var = ac_snp_ose_'+lane+' max = 50 }\nset_country_flag = { flag = ac_snp_consultation_cooldown days = 30 }\nac_snp_reconcile = yes')
         decision(ident,'OSE','Hear '+('Civil-Service Objections'if lane=='public'else'Readiness Objections'),
             'Commit twenty political power and two institutional-capacity points to a receiving-office hearing. Restore up to eight support points, at most the ordinary baseline of fifty. This cannot purchase an earned high-support mandate. Both hearings share a thirty-day cooldown.',
             'check_variable = { ac_snp_ose_'+lane+' < 50 }',condition,ident+' = yes',fee=False,cost_key='ac_snp_cost_consult')
     for lane,delta in(('civil',10),('command',-10)):
         ident='ac_snp_yuk_shift_'+lane;donor='command'if lane=='civil'else'civil'
-        condition=active('YUK')+' ac_pol_active = yes check_variable = { ac_pol_capacity >= 2 } NOT = { has_country_flag = ac_snp_allocation_cooldown } check_variable = { ac_snp_yuk_'+donor+' >= 30 } check_variable = { var = ac_snp_yuk_'+donor+' value = ac_snp_yuk_'+donor+'_shift_floor compare = greater_than_or_equals } OR = { political_power >= 15 AND = { has_completed_focus = YUK_army_reform_complete political_power >= 10 } }'
+        condition=active('YUK')+' ac_pol_active = yes check_variable = { var = ac_pol_capacity value = 2 compare = greater_than_or_equals } NOT = { has_country_flag = ac_snp_allocation_cooldown } check_variable = { var = ac_snp_yuk_'+donor+' value = 30 compare = greater_than_or_equals } check_variable = { var = ac_snp_yuk_'+donor+' value = ac_snp_yuk_'+donor+'_shift_floor compare = greater_than_or_equals } OR = { NOT = { has_political_power < 15 } AND = { has_completed_focus = YUK_army_reform_complete NOT = { has_political_power < 10 } } }'
         effects[ident]=guard(condition,guard('has_completed_focus = YUK_army_reform_complete','add_political_power = -10')+block('else','add_political_power = -15')+
             'set_temp_variable = { ac_pol_capacity_delta = -2 }\nac_pol_change_capacity = yes\nadd_to_variable = { ac_snp_yuk_civil = '+str(delta)+' }\nset_country_flag = { flag = ac_snp_allocation_cooldown days = 30 }\nac_snp_reconcile = yes')
         decision(ident,'YUK','Reassign Ten Points to '+('Civil Receiving Offices'if lane=='civil'else'Command Support'),
@@ -277,7 +277,7 @@ def output():
     text('ac_snp_cost_reallocate','[ac_snp_yuk_reallocation_price_text]')
     text('ac_snp_cost_15','£pol_power 15 / 2 cap');text('ac_snp_cost_10','£pol_power 10 / 2 cap')
     for lane,index in(('civil','public'),('protected','security')):
-        custom.append(block('defined_text','name = ac_snp_ose_'+lane+'_price_text\n'+block('text','trigger = { check_variable = { ac_snp_ose_'+index+' >= 65 } }\nlocalization_key = ac_snp_cost_30')+block('text','localization_key = ac_snp_cost_35')))
+        custom.append(block('defined_text','name = ac_snp_ose_'+lane+'_price_text\n'+block('text','trigger = { check_variable = { var = ac_snp_ose_'+index+' value = 65 compare = greater_than_or_equals } }\nlocalization_key = ac_snp_cost_30')+block('text','localization_key = ac_snp_cost_35')))
     custom.append(block('defined_text','name = ac_snp_yuk_reallocation_price_text\n'+block('text','trigger = { has_completed_focus = YUK_army_reform_complete }\nlocalization_key = ac_snp_cost_10')+block('text','localization_key = ac_snp_cost_15')))
     text('ac_snp_cost_yuk','£pol_power 35 / 4 cap')
     text('ac_snp_fee_macro','Programme fee: 0.002 billion abstract fiscal units.')

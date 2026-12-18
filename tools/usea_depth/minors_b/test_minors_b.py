@@ -94,11 +94,13 @@ class ReviewRegressions(unittest.TestCase):
         # Other prerequisites are assumed satisfied; inspect the generated AND guard.
         checks = [body for key, _, body in available if key == "check_variable"]
         for check in checks:
-            for variable, op, value in check:
-                if variable != "ac_pol_capacity" or op != ">=":
-                    raise AssertionError("Unexpected capacity condition")
-                if capacity < float(value):
-                    return False
+            # The documented structured form; the >= shorthand is rejected by the installed parser.
+            data = {key: value for key, _, value in check}
+            if (set(data) != {"var", "value", "compare"} or data["var"] != "ac_pol_capacity"
+                    or data["compare"] != "greater_than_or_equals"):
+                raise AssertionError("Unexpected capacity condition")
+            if capacity < float(data["value"]):
+                return False
         return True
 
     def test_every_programme_requires_full_capacity_cost(self):

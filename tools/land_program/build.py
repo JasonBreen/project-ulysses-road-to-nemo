@@ -198,7 +198,8 @@ def ai_template_output():
     eligible=target_requirements()
     target=block('upgrade_prio','factor = 1')+block('enable',eligible)+block('can_upgrade_in_field',eligible)
     target+=block('target_template',block('regiments','infantry = 6')+block('support','engineer = 1\nlogistics_company = 1\nac_land_surveillance_company = 1\nac_land_electronic_support_company = 1'))
-    body='available_for = {}\nrole = ac_land_tactical_support\n'+block('upgrade_prio','factor = 1\n'+block('modifier','factor = 0\ndate < "2006.1.1"'))+block('ac_land_supplied_target',target)
+    # No country list: 1.19 reads an empty block as malformed and drops the role; installed entries meant for every country (rangers_generic) omit it.
+    body='role = ac_land_tactical_support\n'+block('upgrade_prio','factor = 1\n'+block('modifier','factor = 0\ndate < "2006.1.1"'))+block('ac_land_supplied_target',target)
     return NOTE+block('ac_land_supplied_support',body)
 
 

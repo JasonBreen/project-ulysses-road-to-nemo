@@ -46,7 +46,7 @@ def outputs(data):
     effects='';triggers='';events='';decisions={};loc=[];cancels={}
     for tag,cases in data['countries'].items():
         stem='ac_release_'+tag;active=stem+'_network_active';wait=stem+'_network_waiting';done=stem+'_network_done';event='ac_release.'+str(200+list(data['countries']).index(tag))
-        eligible='tag = '+tag+' original_tag = '+tag+' ac_release_maintenance_active = yes political_power >= 50 ac_econ_can_fund_release_project = yes NOT = { has_country_flag = ac_release_project_active } NOT = { has_country_flag = ac_release_project_cooldown } NOT = { has_global_flag = '+done+' }'
+        eligible='tag = '+tag+' original_tag = '+tag+' ac_release_maintenance_active = yes NOT = { has_political_power < 50 } ac_econ_can_fund_release_project = yes NOT = { has_country_flag = ac_release_project_active } NOT = { has_country_flag = ac_release_project_cooldown } NOT = { has_global_flag = '+done+' }'
         covered=[];possible=[];start='';finish='';valid=[];cleanup=''
         for n,case in enumerate(cases):
             gate=condition(case);covered.append(block('AND',gate));caseflag=stem+'_network_case'+str(n)

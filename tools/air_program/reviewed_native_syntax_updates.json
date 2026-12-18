@@ -3,15 +3,19 @@
   "source_base_commit": "385d01a74b71227fa58140abc1496d81455ebd5d",
   "reviewed_change_commits": {
     "N007": "6b350f17a3ac3e2d607aff7e35059381070b01d1",
-    "N008": "e7fd76f2626f679023867b38ba07f2820908389e"
+    "N008": "e7fd76f2626f679023867b38ba07f2820908389e",
+    "N007_followup": "the commit that adds these three rows (static repair of 15 November 2026)"
   },
-  "evidence": "docs/evidence/native-belka-20261108/BUGS.md, findings N007 and N008 and the static follow-up section.",
+  "evidence": "docs/evidence/native-belka-20261108/BUGS.md, findings N007 and N008 and the static follow-up section. The three N007 follow-up rows rest on the same native error log, which rejects the shorthand in these owners too.",
   "owners": {
     "mod/2985041246/common/scripted_effects/ac_economy_compat.txt": "tools/economy_v2/build.py",
     "mod/2985041246/common/scripted_effects/ac_macro_effects.txt": "tools/economy_v2/build.py",
-    "mod/2985041246/common/scripted_effects/ac_reconstruction.txt": "tools/reconstruction/build.py"
+    "mod/2985041246/common/scripted_effects/ac_reconstruction.txt": "tools/reconstruction/build.py",
+    "mod/2985041246/common/scripted_effects/ac_anea.txt": "tools/anea/build_system.py",
+    "mod/2985041246/common/scripted_effects/ac_factions_effects.txt": "hand-maintained (no generator)",
+    "mod/2985041246/common/scripted_effects/ac_politics.txt": "tools/institutions/build.py"
   },
-  "scope": "Respelling only. Scripted-trigger negation, check_variable comparisons and variable-operand dates use the forms the installed 1.19.4.2 engine accepts. The reconstruction source receives the N008 date qualifier in the follow-up to the two reviewed commits. No effect is added or removed and no amount, flag, condition or order changes. Canonical generator output remains mandatory.",
+  "scope": "Respelling only. Scripted-trigger negation, check_variable comparisons and variable-operand dates use the forms the installed 1.19.4.2 engine accepts. The reconstruction source receives the N008 date qualifier in the follow-up to the two reviewed commits. No effect is added or removed and no amount, flag, condition or order changes. Canonical generator output remains mandatory. The follow-up rows also respell \"political_power >= N\" as \"NOT = { has_political_power < N }\", which is the same bound in the trigger the installed build defines.",
   "hash_rules": "File hashes normalize CRLF to LF. Undoing the listed substitutions must reproduce old_sha256 exactly. Function hashes use parsed AST JSON with compact separators.",
   "native_acceptance": false,
   "files": {
@@ -159,6 +163,123 @@
         "SAP_rc_mandate_service_1_start": "ac482dbe1bcb92c3031d3a3868e7488088ccac9bbd292382061de8f94dfc6014",
         "SAP_rc_mandate_service_2_start": "7159c5cf87302023d02f2bf81faf9841c5a45f26df1d6ff9a5f29aae872f691d",
         "ac_rc_refresh_progress": "36dde3588a3c80095f932f1ef54ea2814e3911c9f5300daf5f72a322451a1df8"
+      }
+    },
+    "mod/2985041246/common/scripted_effects/ac_anea.txt": {
+      "old_sha256": "2762aa91409e6ead37763570be9353765d1c28df12d8420fe63a987a8a58c21f",
+      "new_sha256": "449aa7bc7e30549697a3bd1d6bd181630f88b8476610d9ca56283877816f83eb",
+      "added": [],
+      "removed": [],
+      "changed": [
+        "ac_anea_resolve_crisis",
+        "ac_anea_resume_aid"
+      ],
+      "substitutions": {
+        "global_date": false,
+        "negated_triggers": [],
+        "comparison_operators": true,
+        "political_power_floor": true
+      },
+      "old_changed_function_ast_sha256": {
+        "ac_anea_resolve_crisis": "135292697a609f836e1502fe595beb399741e2361783e665d42f31270ceedee3",
+        "ac_anea_resume_aid": "4c6d5c389c79d5e7e44904b60a6aaf591181caa0d6ca130335933073a5e3060f"
+      },
+      "reviewed_function_ast_sha256": {
+        "ac_anea_resolve_crisis": "3c0b86085b9df072bdd1ae68ea6742c460c6d3519ab802d1912c58e34b566620",
+        "ac_anea_resume_aid": "326747b2e1ff55e0881e5cbac01326f30f26d3b41a9e9fe1a6cfce2f9380e2b6"
+      }
+    },
+    "mod/2985041246/common/scripted_effects/ac_factions_effects.txt": {
+      "old_sha256": "448fc5873d1c3a2aad5ecc3bae3b56c5e300159a37859e266393ee4c8454ed0d",
+      "new_sha256": "de43d62916c3a736c2722a73a0017166a758826b08d5aaea54c5de08ad14292f",
+      "added": [],
+      "removed": [],
+      "changed": [
+        "ac_corp_support_board",
+        "ac_corp_support_engineering",
+        "ac_corp_support_operations",
+        "ac_fac_support_civic",
+        "ac_fac_support_industry",
+        "ac_fac_support_security",
+        "ac_sub_enact_mobility_effect",
+        "ac_sub_enact_procurement_effect",
+        "ac_sub_enact_research_effect",
+        "ac_sub_invest_mobility_effect",
+        "ac_sub_invest_procurement_effect",
+        "ac_sub_invest_research_effect"
+      ],
+      "substitutions": {
+        "global_date": false,
+        "negated_triggers": [],
+        "comparison_operators": true,
+        "political_power_floor": false
+      },
+      "old_changed_function_ast_sha256": {
+        "ac_corp_support_board": "f41b4eca2f9eabc18f88e6417d298e331edc1b6e8892b1c1e12527f436aa6e3c",
+        "ac_corp_support_engineering": "5c12cf3548bcbca5f239b10caf71ba5ad08e6fb95ec0978ffaca5bee4dc2da58",
+        "ac_corp_support_operations": "6047e568a80dfdcfd908444ff513bd3192d37e09e78b202ae4219cae9eecdc27",
+        "ac_fac_support_civic": "24373753cedd0439cb255fc6b843c71932c31e349b0e1aa5796c486ec94fc25f",
+        "ac_fac_support_industry": "052ca7a234c21713acea679cca8fc038dba9320e9062955ace8df65943487717",
+        "ac_fac_support_security": "dc1479454a17b8d7d15b5f44c9d713125d16672dffb1c5aa1387ef169f84c3a2",
+        "ac_sub_enact_mobility_effect": "bef021a2134e9c61a355df76fa747c5ee89bb918f5bc70baeca71512bad893cc",
+        "ac_sub_enact_procurement_effect": "56de9268eaae4290cd8bf331347f5e3f154ccebfcefb5a7b49b3bb5f92686494",
+        "ac_sub_enact_research_effect": "26a4af6616bf4e64457111ec5a3fbc5da18fdba5f6529419df92b06d8e9013cf",
+        "ac_sub_invest_mobility_effect": "0389e40ba0c3c5e09e7b3e5fbda18247fc031b4be5134127a469ca95bff15403",
+        "ac_sub_invest_procurement_effect": "e0c9a0f0292cd4749514848e9ca6ef7f37a5d820f08800f01f1d389316802395",
+        "ac_sub_invest_research_effect": "20d3ab60e33532041264369b27ba8dfe3ae0f7e86fdd7c6914a40c62a2f19fc9"
+      },
+      "reviewed_function_ast_sha256": {
+        "ac_corp_support_board": "b9cd612786b638fcce574f80ad6e4d7b839b0c3bf821e66bfdae04dd02153e8c",
+        "ac_corp_support_engineering": "802d51a344000069a53c7298481b27675f9f75cdec082870ec370377c24556a3",
+        "ac_corp_support_operations": "6559478fc96e607d98983a60a1b561dc63d3608efd65a8d5f2417f751d4b1523",
+        "ac_fac_support_civic": "f1230ad5a95a5d870ea1e0989dcc36467edc5ae2e9f314ab8adf0cb61c9b33e4",
+        "ac_fac_support_industry": "32965f968579fe6ae5726796ec758cba1dbdf35272f73ae971ac7b3ba8255697",
+        "ac_fac_support_security": "85ac5de98d5267a2f3c854e300e8714403bb842c6141c3e092c833dc85aa9d83",
+        "ac_sub_enact_mobility_effect": "f1e1a4843a350666cd79abb3ba9b1a1c0568a8c61b9543af18b3a9a04d30dd4e",
+        "ac_sub_enact_procurement_effect": "04f3fd2d89c5c6dc2e80e1801705f32f6d11fa53073dca247e06d17f9833f92d",
+        "ac_sub_enact_research_effect": "266c81d9dcefe84bdb4d5674cd482fed583fb445076eb8e425c96f36c92414d6",
+        "ac_sub_invest_mobility_effect": "78acdff17ce8530aa3018a2081a3650679cf9075681f04982fcb3f1700222008",
+        "ac_sub_invest_procurement_effect": "2ddc54b868842fc9df87cf4a6b1e25b386660b9202f042bf9b8cfba54458b241",
+        "ac_sub_invest_research_effect": "607d36849198281a1c254f1f2238dbff8367287fed9647b813e5bf93e310fdc6"
+      }
+    },
+    "mod/2985041246/common/scripted_effects/ac_politics.txt": {
+      "old_sha256": "34558beec30a8530118950d4332c5d316046b7bdcc0247c814bb22b5d3af7243",
+      "new_sha256": "6b16101c473e3feb44d9912403c9450307b98a5662cad49e05a672183f216f9c",
+      "added": [],
+      "removed": [],
+      "changed": [
+        "ac_pol_emergency_review",
+        "ac_pol_form_civil_administration_programme",
+        "ac_pol_form_command_administration_programme",
+        "ac_pol_form_council_office_programme",
+        "ac_pol_form_crown_office_programme",
+        "ac_pol_form_executive_office_programme",
+        "ac_pol_form_party_secretariat_programme"
+      ],
+      "substitutions": {
+        "global_date": false,
+        "negated_triggers": [],
+        "comparison_operators": true,
+        "political_power_floor": true
+      },
+      "old_changed_function_ast_sha256": {
+        "ac_pol_emergency_review": "7a1b8485cd4600fbfe5be36c195fe503cb494670e9003f306919b305b21fdd0d",
+        "ac_pol_form_civil_administration_programme": "ab04643568e0d46bccb5cf7332161a23de57af96707b1dc5535ec6608a2e26ec",
+        "ac_pol_form_command_administration_programme": "37bb695e3868605ad6624b1a8afd6608bc40a0b5234cb64a3caeb0be00c4b75f",
+        "ac_pol_form_council_office_programme": "601297acc89eaf0f17c272c4c2cf2ba8e4ddf791b5481d10cea1f6094d7e187f",
+        "ac_pol_form_crown_office_programme": "489dc095c6c11efbfd4734380da52a3a229d22ef4f5779df52b42f2a9034abb4",
+        "ac_pol_form_executive_office_programme": "ba25086b90cb65d42c22315ecac2597642b556189007cf030becb6ff17fd305c",
+        "ac_pol_form_party_secretariat_programme": "3fa8228a56dabda61148f39d8e279da3c6266568b788c4405c569435f9bc8986"
+      },
+      "reviewed_function_ast_sha256": {
+        "ac_pol_emergency_review": "c8e3e14d155b3bf3a92ff32187fcac3148b780f5871a39ac27213ea6bcbd1a36",
+        "ac_pol_form_civil_administration_programme": "4cab74784da797e94873cf4e1bc6ddb089808386704acaa489a21d8dca218cfa",
+        "ac_pol_form_command_administration_programme": "d2960db91a2dddc2bb874b5a7dced9e6d5924a146f62e55bc1e8c83c2a66fefe",
+        "ac_pol_form_council_office_programme": "e2e18b651b5f72046c48511b264fe7ccc73aca42a4cb01d1a73f7e80af2fd2f3",
+        "ac_pol_form_crown_office_programme": "b7d719da4d4337142708d2715b80f1a999086a4eeb10390008ce3ba1c48b1697",
+        "ac_pol_form_executive_office_programme": "1408a64eb3b0d1baed4ebec334c55e810f29bf0029ccd66b26c9d71508acf992",
+        "ac_pol_form_party_secretariat_programme": "b2eb7f53c6afcc2ee2e95cbf05783cdc367096980baa602e215876fcab1802fa"
       }
     }
   }

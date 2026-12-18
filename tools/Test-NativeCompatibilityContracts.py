@@ -345,6 +345,31 @@ def main() -> int:
         region_terrains.update(re.findall(r"\bnaval_terrain\s*=\s*(\w+)", read(path)))
     require(region_terrains <= set(sea_terrains), f"strategic regions use sea terrains without a dominance value: {sorted(region_terrains - set(sea_terrains))}")
 
+    # Native N007 follow-up: the 8 November error.log rejected these forms in every owner that
+    # wrote them, and each rejection voided the rest of the enclosing definition.
+    #  - ">=" and "<=" are not script operators; check_variable takes var/value/compare.
+    #  - "political_power" is not a trigger; the installed build defines has_political_power.
+    #  - "any_faction_member" is not a trigger; any_allied_country excludes the scope itself.
+    #  - an empty available_for/blocked_for list drops the role of an AI template entry.
+    # Static form check only, not native acceptance.
+    rejected = (
+        (re.compile(r"[<>]="), "'>=' or '<=' operator"),
+        (re.compile(r"(?<![\w.:@])political_power\s*[<>=]"), "bare political_power trigger"),
+        (re.compile(r"\bany_faction_member\b"), "any_faction_member trigger"),
+    )
+    offenders: list[str] = []
+    for folder in ("common", "events", "history"):
+        for path in sorted((mod_root / folder).rglob("*.txt")):
+            relative = path.relative_to(mod_root).as_posix()
+            for number, line in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").splitlines(), 1):
+                code = re.sub(r'"[^"\n]*"', '""', line).split("#", 1)[0]
+                for pattern, label in rejected:
+                    if pattern.search(code):
+                        offenders.append(f"{relative}:{number}: {label}")
+                if relative.startswith("common/ai_templates/") and re.search(r"\b(?:available_for|blocked_for)\s*=\s*\{\s*\}", code):
+                    offenders.append(f"{relative}:{number}: empty AI template country list")
+    require(not offenders, f"script forms the installed parser rejects ({len(offenders)}): {offenders[:8]}")
+
     print(
         "Native compatibility contracts passed: mapper IDs, Osea division names, tech rows, Sapin bonus, "
         "MANPATS rewards, tech localization, regent guards, Sapin decision structure, infantry grants, "

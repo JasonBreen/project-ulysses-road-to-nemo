@@ -258,3 +258,83 @@ retest, and none changes the native status recorded above.
   superpower programmes, factions, politics, minors). Whether the engine
   rejects it there too has not been observed, and the generators and
   hand-written files involved each have their own pinned receipts. Open.
+
+## Static follow-up, 15 November 2026
+
+Offline work on `claude/mod-first-playable-514686`, based on main at 40afe2c9.
+HOI4 was not launched. The source for every item is the retained
+`error.log` of the last native run (payload e7fd76f2, 8 November), read
+against the installed 1.19.4.2 documentation and script. Each item is a static
+repair. None is a native retest, and none changes the native status above.
+
+- **N007, the `>=`/`<=` shorthand is repaired in every remaining owner.** The
+  9 November note left this open because the rejection had only been observed
+  in the fiscal blocks. The same log does show it elsewhere: about 4,400 of its
+  lines are this rejection or its knock-on errors in mod-authored files. Each
+  one voided the rest of its definition, so later effects were read as
+  triggers and whole decisions were dropped. Affected owners were FATO and
+  South Belka, the superpower programmes, Anea, institutions, release
+  maintenance, the content waves, reconstruction, the Usean partners, minors B,
+  the AC04/AC5 campaigns and the hand-written faction files.
+  `check_variable = { X >= Y }` is now
+  `check_variable = { var = X value = Y compare = greater_than_or_equals }`
+  (and `less_than_or_equals`), the form the economy repair already used.
+  Seventeen generator sources and three hand-written faction files changed;
+  33 mod files were regenerated and differ from the previous text by these
+  respellings only.
+- **`political_power >= N` was not a trigger at all.** The installed
+  `documentation/triggers_documentation.md` defines `has_political_power` and
+  no `political_power`. All 569 uses are now
+  `NOT = { has_political_power < N }`, which is the same bound. The tooltip
+  wording this produces has not been seen natively.
+- **`<scripted trigger> = no` is left as written.** N007 above blamed this form
+  for the seed gate. The installed game negates its own scripted triggers this
+  way (908 uses under `common`), so the cause there was more likely the
+  comparison on the same line. The economy files keep their `NOT` form; no
+  other file was converted.
+- **Generic AI division templates were void.** `available_for = {}` is
+  malformed in 1.19: the log reports `ac_generic_infantry`,
+  `ac_generic_mechanized`, `ac_generic_motorized` and
+  `ac_land_supplied_support` as "missing a specified role". Every tag without
+  a service template therefore had no infantry, mechanized or motorized
+  target. `generic.txt` now uses `blocked_for` with the tags that have their
+  own template for that role, as the installed `_documentation.md` requires.
+  The land-programme entry names no list, like the installed
+  `rangers_generic`. Provisional gameplay.
+- **Carrier naval-bomber ratio.** `id = cv_nav_bomber` is a malformed token;
+  the installed id is `cv_naval_bomber`. `cv_nav_bomber` is the sub-unit name
+  in the installed `common/units/air.txt`, not a `unit_ratio` id.
+  `tools/Test-UstioContinuity.py` had required the wrong spelling and now
+  requires the installed one. Seven generic strategies also gained the
+  explicit `abort = { always = no }` the log asks for.
+- **Faction scripts.** `any_faction_member` is not a trigger. It is replaced
+  by `any_allied_country`, with an explicit self check where the member could
+  be the country itself, because the installed trigger excludes the scope.
+  The two faction goals gained `group = FOCUS_FILTER_POLITICAL`; the log
+  reports a goal without a group.
+- **Smaller items.** `army_experience_gain_mult` is not a modifier; the FATO
+  training idea now uses `experience_gain_army_factor` with the same value.
+  The Gebet and Ustio historical strategy plans named rule options that do not
+  exist (`SDU_PARTY_HISTORICAL`, `DEMOCRATIC_PARTY_HISTORICAL`); both now name
+  the defined `DEMOCRATIC_HISTORICAL`.
+- **Regression check.** `tools/Test-NativeCompatibilityContracts.py` fails on
+  `>=`/`<=`, a bare `political_power` trigger, `any_faction_member`, or an
+  empty AI template country list anywhere under `common`, `events` or
+  `history`.
+- **Receipts.** `tools/air_program/reviewed_native_syntax_updates.json` gains
+  three rows (Anea, faction and institution effects). Its validator proves
+  that undoing the respellings reproduces the preserved bytes. Art manifests,
+  the country registry and the release inventory changed by source hash only;
+  no texture changed.
+- **Not changed.** `common/on_actions/07_nsb_on_actions.txt` still calls
+  `set_AI_strategies_on_every_possible_country_delayed`, which no longer
+  exists. It is one log line in a preserved inherited file and has no other
+  effect. The invalid `GER`/`USA` ship name groups, the unbuildable Osean A-10
+  variant and the duplicate `OSE_hiroto_george` recruit in the country
+  histories are also untouched. `recruit_character` inside scripted effects
+  logs a warning by design. O001 (coal and factory energy) and O002
+  (technology years) still need the owner decisions recorded above.
+- **Native retests owed, in addition to the 9 November list.** A fresh start
+  should show none of these rejections in `error.log`. Then open an
+  institution decision, a FATO or South Belka decision and a superpower
+  programme to confirm that cost, availability and tooltip read correctly.

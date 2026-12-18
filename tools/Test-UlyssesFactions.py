@@ -130,8 +130,8 @@ class World:
                 f=fields(v);ans=c.tag in self.roster if next(iter(f))=="global.ac_fac_countries" else False
             elif key=="any_country":
                 ans=any(self.trig(v,ctx.enter(x)) for x in self.countries.values() if x.exists)
-            elif key=="any_faction_member":
-                ans=any(self.trig(v,ctx.enter(x)) for x in self.countries.values() if x.exists and c.faction and x.faction==c.faction)
+            elif key=="any_allied_country":
+                ans=any(self.trig(v,ctx.enter(x)) for x in self.countries.values() if x.exists and c.faction and x.faction==c.faction and x is not c)
             elif key=="any_military_industrial_organization":ans=any(x["visible"] for x in c.mios)
             elif key=="has_intelligence_agency":ans=c.agency==(v=="yes")
             elif key=="has_faction_research_unlocked":ans=(c.faction in self.research)==(v=="yes")

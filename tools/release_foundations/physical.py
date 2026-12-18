@@ -71,7 +71,7 @@ def outputs(data=None):
     networks=network.outputs(data['networks']);effects+=networks['effects'];triggers+=networks['triggers'];events+=networks['events'];loc+=networks['loc']
     base='ac_release_exact_country = yes has_country_flag = ac_release_administration_registered has_capitulated = no ac_release_owned_capital = yes'
     triggers+=block('ac_release_maintenance_active',base+'\nhas_country_flag = ac_release_maintenance_registered')
-    triggers+=block('ac_release_can_invest',base+'\npolitical_power >= 100 ac_econ_can_fund_release_project = yes NOT = { has_country_flag = ac_release_project_active } NOT = { has_country_flag = ac_release_project_cooldown }\ncapital_scope = { is_core_of = PREV is_fully_controlled_by = PREV free_building_slots = { building = industrial_complex size > 0 } }')
+    triggers+=block('ac_release_can_invest',base+'\nNOT = { has_political_power < 100 } ac_econ_can_fund_release_project = yes NOT = { has_country_flag = ac_release_project_active } NOT = { has_country_flag = ac_release_project_cooldown }\ncapital_scope = { is_core_of = PREV is_fully_controlled_by = PREV free_building_slots = { building = industrial_complex size > 0 } }')
     # Retired compatibility API. Total factories minus historical purchases was
     # never an observation of current Production allocation. Existing counters
     # remain inert serialized history; do not reset or reuse them as reservations.
@@ -114,7 +114,7 @@ def outputs(data=None):
         decision_rows=''
         # Adopted saves receive no kit/template replay automatically. They can
         # deliberately purchase current maintenance access as future content.
-        decision_rows+=block(stem+'_maintenance_access','icon = '+icon()+'\nallowed = { '+exact(tag)+' }\nvisible = { '+base+' NOT = { has_country_flag = ac_release_maintenance_registered } }\navailable = { political_power >= 25 }\ncost = 0\ncomplete_effect = { if = { limit = { '+base+' political_power >= 25 NOT = { has_country_flag = ac_release_maintenance_registered } } add_political_power = -25 '+stem+'_prepare_maintenance = yes } }\nai_will_do = { base = 1 }')
+        decision_rows+=block(stem+'_maintenance_access','icon = '+icon()+'\nallowed = { '+exact(tag)+' }\nvisible = { '+base+' NOT = { has_country_flag = ac_release_maintenance_registered } }\navailable = { NOT = { has_political_power < 25 } }\ncost = 0\ncomplete_effect = { if = { limit = { '+base+' NOT = { has_political_power < 25 } NOT = { has_country_flag = ac_release_maintenance_registered } } add_political_power = -25 '+stem+'_prepare_maintenance = yes } }\nai_will_do = { base = 1 }')
         loc.extend([(stem+'_maintenance_access','Register current maintenance'),(stem+'_maintenance_access_desc','Adopt maintenance templates and existing technical support. Costs 25 political power. Existing saves receive no transport reserve, army, aircraft, ship or historical reward from this action.')])
         for role,(_,label) in ROLES.items():
             licenses='';unlicensed=[]
@@ -126,7 +126,7 @@ def outputs(data=None):
                 if row['modules']:code+=block('create_equipment_variant',f'name = "{tag} Release {role}"\ntype = {row["equipment"]}\n'+block('modules','\n'.join(k+' = '+v for k,v in row['modules'].items())))
                 licenses+=block('if',block('limit',licensing)+code+'set_global_flag = '+licensed)
             effects+=block(stem+'_license_'+role,block('if','limit = { '+exact(tag)+' ac_release_maintenance_active = yes }\n'+licenses))
-            triggers+=block(stem+'_can_certify_'+role,exact(tag)+' ac_release_maintenance_active = yes political_power >= 5\n'+block('OR',''.join(unlicensed)))
+            triggers+=block(stem+'_can_certify_'+role,exact(tag)+' ac_release_maintenance_active = yes NOT = { has_political_power < 5 }\n'+block('OR',''.join(unlicensed)))
             effects+=block(stem+'_certify_'+role,block('if','limit = { '+stem+'_can_certify_'+role+' = yes }\n'+stem+'_license_'+role+' = yes\nadd_political_power = -5'))
             decision_rows+=block(stem+'_certify_'+role,'icon = '+icon()+'\nallowed = { '+exact(tag)+' }\nvisible = { ac_release_maintenance_active = yes '+block('OR',''.join(unlicensed))+' }\navailable = { '+stem+'_can_certify_'+role+' = yes }\ncost = 0\ncomplete_effect = { '+stem+'_certify_'+role+' = yes }\nai_will_do = { base = 0 }')
             loc.extend([(stem+'_certify_'+role,'Certify '+label.lower()),(stem+'_certify_'+role+'_desc','Spend 5 political power to prepare the selected DLC technical recipe. Assign or rotate factories and dockyards in the Production screen afterward. Check materials, imports and fuel before manufacturing. Certification grants no production line, industry, resources, equipment or personnel and is once per selected technical configuration.')])

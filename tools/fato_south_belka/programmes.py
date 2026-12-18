@@ -12,7 +12,7 @@ ALLOCATIONS={
  'maintenance_interval':({'attrition':-.03,'industrial_capacity_factory':-.03},120,{},'shift',180),
  'extra_shift':({'industrial_capacity_factory':.05,'consumer_goods_factor':.01,'stability_factor':-.01},90,{},'shift',180),
  'loading_gauges':({'supply_consumption_factor':-.025,'civilian_factory_use':1},90,{},'transport',120),
- 'domestic_training':({'army_experience_gain_mult':.05,'training_time_factor':-.025},120,{'infantry_equipment':100},'training',180),
+ 'domestic_training':({'experience_gain_army_factor':.05,'training_time_factor':-.025},120,{'infantry_equipment':100},'training',180),
  'relief_freight':({'supply_consumption_factor':-.035,'civilian_factory_use':1},120,{'motorized_equipment':10},'transport',180),
  'civil_reception':({'stability_factor':.02,'consumer_goods_factor':.01},180,{},'reception',240),
  'rest_interval':({'attrition':-.04,'training_time_factor':-.025,'industrial_capacity_factory':-.04},120,{},'shift',180),
@@ -60,7 +60,7 @@ def build_actions():
         if once:condition+=' NOT = { has_country_flag = '+mark+' }';visible+=' NOT = { has_country_flag = '+mark+' }'
         if cadence:condition+=' NOT = { has_country_flag = '+cool+' }'
         if hook in STANDING:condition+=' NOT = { has_country_flag = ac_fsb_'+hook+'_standing }'
-        if paid:condition+=' ac_fsb_can_fund = yes political_power >= '+str(pp)+' check_variable = { ac_pol_capacity >= 2 }'
+        if paid:condition+=' ac_fsb_can_fund = yes NOT = { has_political_power < '+str(pp)+' } check_variable = { var = ac_pol_capacity value = 2 compare = greater_than_or_equals }'
         if stocks:condition+=' '+stock_guard(stocks)
         if mods and days:
             for old in family_members.get((tag,family),[]):condition+=' NOT = { has_idea = '+old+' }'
@@ -119,7 +119,7 @@ def build_actions():
     for row in (r for r in FOCUSES if r.kind=='policy'):
         family=POLICIES[row.hook][1];ident='ac_fsb_'+row.tag.lower()+'_'+row.hook
         later=[r for r in FOCUSES if r.tag==row.tag and r.kind=='policy' and POLICIES[r.hook][1]==family and r.phase>row.phase]
-        condition=active(row.tag)+' '+done(row.tag,row.suffix)+' NOT = { has_idea = '+ident+' } political_power >= 15 check_variable = { ac_pol_capacity >= 1 }'
+        condition=active(row.tag)+' '+done(row.tag,row.suffix)+' NOT = { has_idea = '+ident+' } NOT = { has_political_power < 15 } check_variable = { var = ac_pol_capacity value = 1 compare = greater_than_or_equals }'
         condition+=''.join(' NOT = { '+done(row.tag,r.suffix)+' }' for r in later)
         restore='add_political_power = -15\n'+capacity(-1)+''.join('remove_ideas = ac_fsb_'+t.lower()+'_'+key+'\n' for key,(t,f,_) in POLICIES.items() if t==row.tag and f==family)+'add_ideas = '+ident
         decision(row.tag,'restore_'+row.hook,'Review the surviving policy: '+row.title,
@@ -129,10 +129,10 @@ def build_actions():
     for hook,title,stocks,condition,mods in [
         ('support_reserve','Allocate Support Stores at Home',{'support_equipment':10},'has_country_flag = ac_fsb_domestic_support',{'attrition':-.03,'army_org_factor':.015}),
         ('transport_reserve','A Domestic Transport Interval',{'motorized_equipment':10},'OR = { has_country_flag = ac_fsb_routine_transport AND = { has_country_flag = ac_fsb_interrupted_transport has_country_flag = ac_fsb_external_closed } }',{'supply_consumption_factor':-.03,'civilian_factory_use':1}),
-        ('refused_reserve','Keep a Refused Batch for Training',{'infantry_equipment':100},'has_country_flag = ac_fsb_refused_domestic has_country_flag = ac_fsb_offer_refused',{'army_experience_gain_mult':.05,'training_time_factor':-.03}),
+        ('refused_reserve','Keep a Refused Batch for Training',{'infantry_equipment':100},'has_country_flag = ac_fsb_refused_domestic has_country_flag = ac_fsb_offer_refused',{'experience_gain_army_factor':.05,'training_time_factor':-.03}),
         ('reception_liaison','Fund the Local Relief Liaison',{},'has_country_flag = ac_fsb_pwi_liaison OR = { has_country_flag = ac_pwi_local_response AND = { NOT = { has_global_flag = ac_postwar_contract_started } has_war = no } }',{'stability_factor':.025,'consumer_goods_factor':.01})]:
         ident='ac_fsb_fat_'+hook;idea(ident,title,'A paid domestic allocation; no foreign refusal, settlement or historical preparation reward is minted.',mods)
-        cond=active('FAT')+' '+condition+' ac_fsb_can_fund = yes political_power >= 20 check_variable = { ac_pol_capacity >= 2 } '+stock_guard(stocks)+' NOT = { has_country_flag = ac_fsb_domestic_reserve_cooldown } NOT = { has_idea = '+ident+' }'
+        cond=active('FAT')+' '+condition+' ac_fsb_can_fund = yes NOT = { has_political_power < 20 } check_variable = { var = ac_pol_capacity value = 2 compare = greater_than_or_equals } '+stock_guard(stocks)+' NOT = { has_country_flag = ac_fsb_domestic_reserve_cooldown } NOT = { has_idea = '+ident+' }'
         body='ac_fsb_pay = yes\n'+guard('has_country_flag = ac_fsb_payment_succeeded','add_political_power = -20\n'+capacity(-2)+spend_stock(stocks)+'set_country_flag = { flag = ac_fsb_domestic_reserve_cooldown days = 180 }\nadd_timed_idea = { idea = '+ident+' days = 120 }')
         decision('FAT',hook,title,'Pay 20 political power, 2 institutional capacity and the public programme fee, plus listed physical stores. A 120-day domestic allocation with a shared 180-day cooldown; no refund or free replacement stock. Stores: '+stock_text(stocks)+'.',cond,body,active('FAT')+' '+condition,preview=block('effect_tooltip','add_timed_idea = { idea = '+ident+' days = 120 }'))
 

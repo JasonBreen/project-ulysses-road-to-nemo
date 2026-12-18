@@ -370,6 +370,33 @@ def main() -> int:
                     offenders.append(f"{relative}:{number}: empty AI template country list")
     require(not offenders, f"script forms the installed parser rejects ({len(offenders)}): {offenders[:8]}")
 
+    # Native O001: 1.19 powers factories from NGame.ENERGY_RESOURCE, "coal" unless a mod
+    # define says otherwise, and no Strangereal state has coal. The resource the mod names
+    # must be one its own states carry, or every country starts in an energy deficit.
+    # Static presence check only, not native acceptance.
+    energy = None
+    for path in sorted((mod_root / "common" / "defines").glob("*.lua")):
+        for match in re.finditer(r'(?m)^\s*NDefines\.NGame\.ENERGY_RESOURCE\s*=\s*"(\w+)"', re.sub(r"--[^\n]*", "", read(path))):
+            energy = match.group(1)
+    require(energy is not None, "no mod define sets NGame.ENERGY_RESOURCE; the engine default is coal")
+    deposits = 0
+    owners_with: set[str] = set()
+    owners: set[str] = set()
+    for path in (mod_root / "history" / "states").glob("*.txt"):
+        state = re.sub(r"#[^\n]*", "", read(path))
+        owner = re.search(r"\bowner\s*=\s*(\w+)", state)
+        if owner is None:
+            continue
+        owners.add(owner.group(1))
+        amount = re.search(rf"\b{energy}\s*=\s*([0-9.]+)", state)
+        if amount and float(amount.group(1)) > 0:
+            deposits += 1
+            owners_with.add(owner.group(1))
+    require(deposits > 0, f"energy resource {energy!r} is on no state")
+    # PLH is the one-state placeholder owner of state 171 and has no industry to power.
+    without = sorted(owners - owners_with - {"PLH"})
+    require(not without, f"start countries with no {energy} for energy: {without}")
+
     print(
         "Native compatibility contracts passed: mapper IDs, Osea division names, tech rows, Sapin bonus, "
         "MANPATS rewards, tech localization, regent guards, Sapin decision structure, infantry grants, "

@@ -146,6 +146,19 @@ later residual carry.
 
 ## Physical economy, occupation and releases
 
+**Factory energy (HOI4 1.19).** The engine powers factories from one map
+resource, `NGame.ENERGY_RESOURCE`, which defaults to coal. The Strangereal map
+has no coal, so every country began in an energy deficit (native observation
+O001, 8 November 2026). By owner decision on 28 November 2026 oil stands in for
+it: `common/defines/ac_energy_defines.lua` sets the resource to `oil`. No
+resource geography is added, and the engine's conversion rate, base output and
+per-factory cost are unchanged. Estimated from 1991 state history, no start
+country is then short of energy; Erusea, Emmeria and Estovakia have the
+smallest margins. This is provisional gameplay, separate from the fiscal model
+below, and has not been observed in game: how the engine counts exported or
+fuel-refined oil toward energy is still to be checked.
+
+
 Persistent real productive value belongs to a state. Pure forecasts aggregate
 the current controller's realized output, with 35% of the normal tax base for
 foreign-held states. An authorized monthly settlement freezes each state's

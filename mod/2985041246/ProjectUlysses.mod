@@ -14,6 +14,8 @@ replace_path="history/states"
 replace_path="common/countries"
 replace_path="common/bookmarks"
 replace_path="common/ai_strategy"
+# The installed research/focus plans name Earth focuses and game rules; the mod ships its own plans here.
+replace_path="common/ai_strategy_plans"
 # Block vanilla division templates and WWII equipment designers. Grand doctrines
 # stay on the vanilla 1.17+ common/doctrines files; this mod does not ship that folder.
 replace_path="common/ai_templates"

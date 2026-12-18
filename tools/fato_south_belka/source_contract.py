@@ -89,6 +89,16 @@ REVIEWED_PWI_LAYOUT_UPDATE=dict(
     reviewed_sha256='e64c3c2004a6391ef88286552a7fba3073c67afdd196531684327430ee0566d4',
 )
 
+# The native log of 28 November 2026 (docs/evidence/native-20261128-reviewer-ab)
+# rejected the bare ac_release_snapshot_world call in on_startup, which has no
+# scope ("Invalid Scope ... provided: None"). tools/release_foundations/author.py
+# now writes that one call inside every_country. Pin only that byte transition.
+REVIEWED_RELEASE_STARTUP_SCOPE_UPDATE=dict(
+    path='common/on_actions/ac_release_foundations.txt',
+    original_sha256='636b3ea8fdc16b5c2192c2524cdb95d7ff2e884ef5a2eb1142a9e90d6be4cfb1',
+    reviewed_sha256='3070398ea198962f3b823f2cc91094ff856db4895c5dc76a6d7b88972dbdc021',
+)
+
 def validate_reviewed_belkan_outcomes(data):
     for directory in (ROOT/'tools',ROOT/'tools/usea_expansion'):
         if str(directory)not in sys.path:sys.path.append(str(directory))
@@ -108,7 +118,8 @@ def validate_protected(path,expected,data):
             ('reviewed-release-owner',REVIEWED_RELEASE_UPDATE),
             ('reviewed-fat-character-owner',REVIEWED_FAT_CHARACTER_UPDATE),
             ('reviewed-starting-government-owner',REVIEWED_STARTING_GOVERNMENT_UPDATE),
-            ('reviewed-pwi-layout-refresh',REVIEWED_PWI_LAYOUT_UPDATE)):
+            ('reviewed-pwi-layout-refresh',REVIEWED_PWI_LAYOUT_UPDATE),
+            ('reviewed-release-startup-scope',REVIEWED_RELEASE_STARTUP_SCOPE_UPDATE)):
         if (path==update['path'] and expected==update['original_sha256']
                 and actual==update['reviewed_sha256']):return disposition
     raise ValueError('Inherited owner changed: '+path)

@@ -24,6 +24,12 @@ jobs:
         run: python -B tools/research_fonts/measure.py --check
       - name: Check effective captured land capability contract
         run: python -B tools/land_program/audit.py --check
+      - name: Check the restored 1973-2004 land tree, its capture invariant, ledger and references
+        run: |
+          python -B tools/land_program/build_era1991.py --check
+          python -B tools/land_program/era1991_baseline.py --check
+          python -B tools/land_program/era1991_ledger.py --check
+          python -B tools/Test-LandTreeReferences.py
       - name: Check composed economy generation and equipment observations
         run: |
           python -B tools/economy_v2/build.py --check

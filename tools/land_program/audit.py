@@ -18,9 +18,11 @@ from technical import Engine
 from land_content import YEARS,FAMILIES,TECHS,MODULES,model_id,chassis_id,module_id,recipe
 
 STATS=('build_cost_ic','fuel_consumption','manpower','maximum_speed','reliability','defense','breakthrough','hardness','armor_value','soft_attack','hard_attack','ap_attack','air_attack')
+# The installed common/technologies/infantry.txt is no longer a note: the mod ships that
+# file (tools/land_program/build_era1991.py), so the installed one does not load.
 PRIMARY_NOTES=(
  'common/units/equipment/infantry.txt','common/units/equipment/tank_chassis.txt','common/units/equipment/x_tank_chassis.txt',
- 'common/units/equipment/modules/00_tank_modules.txt','common/technologies/support.txt','common/technologies/infantry.txt',
+ 'common/units/equipment/modules/00_tank_modules.txt','common/technologies/support.txt',
  'common/ai_equipment/_documentation.md','common/ai_equipment/generic_tank.txt','common/ai_templates/_documentation.md',
  'common/ai_strategy/default.txt','interface/countrytechtreeview.gui','interface/tank_modules_icons.gfx','interface/subuniticons.gfx','interface/texticons.gfx')
 

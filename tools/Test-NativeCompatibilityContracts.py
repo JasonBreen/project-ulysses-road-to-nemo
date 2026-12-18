@@ -31,8 +31,6 @@ unguided_bomb_large
 """.split())
 # Vanilla category tokens the archive copied into enable_equipment_modules lists.
 MISPLACED_CATEGORY_TOKENS = frozenset({"cat_ship_medium_battery", "ship_modules_tech"})
-# Vanilla 1.19 infantry_folder ends at @1946 = row 20; compatibility nodes go below it.
-VANILLA_INFANTRY_LAST_ROW = 20
 
 
 def read(path: Path) -> str:
@@ -96,9 +94,29 @@ def main() -> int:
     require(not doctrine_errors, '\n'.join(doctrine_errors))
 
     # The mapper must not rewrite IDs the active technology overrides still define.
+    # The restored archive land tree (tools/land_program/build_era1991.py) defines four
+    # of its keys again. Histories keep the native identifiers the mapper wrote, and the
+    # generated files keep those defined too, so the mapper has to stay a no-op: every
+    # technology it maps to is defined, and no target file holds a key it would rewrite.
     mapper = load_mapper()
-    still_defined = sorted(set(mapper.REPLACEMENTS) & defined_technologies(mod_root) )
+    defined_now = defined_technologies(mod_root)
+    restored = set()
+    for name in ("infantry.txt", "armor.txt", "artillery.txt"):
+        restored.update(re.findall(r"(?m)^\t(\w+)\s*=\s*\{", read(mod_root / "common" / "technologies" / name)))
+    still_defined = sorted((set(mapper.REPLACEMENTS) & defined_now) - restored)
     require(not still_defined, f"mapper rewrites actively defined technologies: {still_defined}")
+    require(sorted(set(mapper.REPLACEMENTS) & restored) == ["antiair_1", "basic_light_tank", "main_battle_tank_0", "spg_artillery_1"],
+            "the restored land tree brought back an unexpected set of mapper keys")
+    for old in sorted(set(mapper.REPLACEMENTS) & restored):
+        require(mapper.REPLACEMENTS[old] in defined_now, f"mapper target {mapper.REPLACEMENTS[old]} for {old} is not defined")
+    for path in mapper.iter_targets(mod_root):
+        if not path.exists():
+            continue
+        text = read(path)
+        for old, new in mapper.REPLACEMENTS.items():
+            if old != new:
+                require(not re.search(rf"(?<![A-Za-z0-9_]){re.escape(old)}(?![A-Za-z0-9_])", text),
+                        f"{path.name} still names {old}; the mapper would rewrite it")
     require(mapper.REPLACEMENTS.get("antiair_1") == "interwar_antiair", "antiair_1 must map to the land anti-air technology")
 
     # Division-name groups used by Osea OOBs must be defined in the active payload.
@@ -110,11 +128,32 @@ def main() -> int:
     missing = sorted(used_groups - defined_groups)
     require(not missing, f"Osea OOBs use undefined division-name groups: {missing}")
 
-    # Compatibility technologies use folder grid rows, not research years.
+    # Compatibility technologies use folder grid rows, not research years. They no longer sit
+    # below the vanilla infantry tree: tools/land_program/build_era1991.py moved ifv1, imv1 and
+    # infantry_manpats to their archive places in the restored land tree, and
+    # ac_native_compatibility.txt defines none of them. Each is defined exactly once, in the
+    # archive's file and folder, on a real grid row.
     compat = read(mod_root / "common" / "technologies" / "ac_native_compatibility.txt")
-    rows = [int(value) for value in re.findall(r"position\s*=\s*\{\s*x\s*=\s*-?\d+\s+y\s*=\s*(-?\d+)", compat)]
-    require(len(rows) == 3, "expected three compatibility technology positions")
-    require(all(VANILLA_INFANTRY_LAST_ROW < row <= TECH_FOLDER_ROW_LIMIT for row in rows), f"compatibility tech rows overlap the vanilla infantry tree or leave the folder: {rows}")
+    require(not re.findall(r"(?m)^\t(\w+)\s*=\s*\{", compat), "ac_native_compatibility.txt must not define technologies any more")
+    compat_nodes = {}
+    for tech, name, folder in (("ifv1", "armor.txt", "armour_folder"), ("imv1", "armor.txt", "armour_folder"),
+                               ("infantry_manpats", "infantry.txt", "infantry_folder")):
+        homes = [path.name for path in (mod_root / "common" / "technologies").glob("*.txt")
+                 if re.search(rf"(?m)^\t{tech}\s*=\s*\{{", read(path))]
+        require(homes == [name], f"{tech} must be defined once, in {name}: {homes}")
+        source = read(mod_root / "common" / "technologies" / name)
+        compat_nodes[tech] = braced_block(source, re.search(rf"(?m)^\t{tech}\s*=\s*\{{", source).start())
+        require(re.search(rf"name\s*=\s*{folder}\b", compat_nodes[tech]), f"{tech} left {folder}")
+        row = re.search(r"position\s*=\s*\{\s*x\s*=\s*-?\d+\s+y\s*=\s*(@?-?\d+)", compat_nodes[tech])
+        require(row is not None, f"{tech} has no folder position")
+        if row.group(1).startswith("@"):
+            # A row variable such as @1973 names a grid row declared at the top of the file.
+            declared = re.search(rf"(?m)^\t{re.escape(row.group(1))}\s*=\s*(-?\d+)", source)
+            require(declared is not None, f"{tech} uses undeclared row {row.group(1)}")
+            row_number = int(declared.group(1))
+        else:
+            row_number = int(row.group(1))
+        require(0 <= row_number <= TECH_FOLDER_ROW_LIMIT, f"{tech} row leaves the folder: {row_number}")
 
     # Sapin's IFV production idea must not list an equipment key twice.
     sapin = read(mod_root / "common" / "ideas" / "sapin.txt")
@@ -154,7 +193,7 @@ def main() -> int:
 
     # Visible compatibility technologies need names and descriptions.
     localization = "".join(read(p) for p in (mod_root / "localisation").rglob("*.yml"))
-    for tech in re.findall(r"(?m)^\t(\w+)\s*=\s*\{", compat):
+    for tech in compat_nodes:
         for key in (tech, f"{tech}_desc"):
             require(re.search(rf'(?m)^\s*{key}:\d+\s+"[^"]+"', localization), f"compatibility tech localization missing: {key}")
 
@@ -202,8 +241,17 @@ def main() -> int:
         "no country history grants infantry_weapons1",
     )
 
-    # Compatibility techs stay standalone so they never gate native research.
-    require(not re.search(r"leads_to_tech", compat), "compatibility technologies must not lead into native technologies")
+    # Compatibility techs used to stay standalone so they never gated the installed land tree.
+    # That tree no longer loads. Each node now hangs where the archive put it: under its
+    # archive parent, leading only to technologies the mod defines.
+    for tech, parent in (("ifv1", "mechanised_infantry"), ("imv1", "motorised_infantry"), ("infantry_manpats", "infantry_weapons1")):
+        home = next(path for path in (mod_root / "common" / "technologies").glob("*.txt")
+                    if re.search(rf"(?m)^\t{parent}\s*=\s*\{{", read(path)))
+        source = read(home)
+        parent_block = braced_block(source, re.search(rf"(?m)^\t{parent}\s*=\s*\{{", source).start())
+        require(re.search(rf"leads_to_tech\s*=\s*{tech}\b", parent_block), f"{parent} no longer leads to {tech}")
+        for target in re.findall(r"leads_to_tech\s*=\s*(\w+)", compat_nodes[tech]):
+            require(target in defined_now, f"{tech} leads to undefined technology {target}")
 
     # Airframe slot rules the blanket module mapping cannot see (plane_airframes.txt):
     # small/carrier airframes reject strat_weapon bomb bays, carrier small airframes

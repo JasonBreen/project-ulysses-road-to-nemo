@@ -44,6 +44,10 @@ class HistoryDataCleanupTests(unittest.TestCase):
             "mod/2985041246/history/units/SYC_land.txt",
             "mod/2985041246/history/units/SYC_ws_land.txt",
             "mod/2985041246/history/units/UST_mercs_1.txt",
+            # Not a history file: its three nodes moved into the generated land tree
+            # (tools/land_program/build_era1991.py). The three source manifests pin it,
+            # and this receipt is the one all of their validators read.
+            "mod/2985041246/common/technologies/ac_native_compatibility.txt",
         }
         doctrine_tags = set('''AEM ALR AMB AQU ARK AUR AZB BAL BLD BLK CAL CHO
             CRS CSO DAK DEL DOR ECH EHE EMM ERU ESN EVA FAT FCU FRU GEB GIB GLA

@@ -1,24 +1,27 @@
-"""Baseline of the land research contract before the 1991 land tree is restored.
+"""Frozen capture of the land research contract before the 1991 land tree was restored.
 
-The mod ships no ``common/technologies/infantry.txt``, ``armor.txt`` or
-``artillery.txt``, so the installed game's three files load and supply the land
-research tree. The original mod's own 1973-2004 tree is quarantined in
-``inventory/inherited-legacy/common/technologies``. Before a generator restores
-it, this tool records what the starts depend on today:
+Until ``tools/land_program/build_era1991.py`` generated them, the mod shipped
+no ``common/technologies/infantry.txt``, ``armor.txt`` or ``artillery.txt``, so
+the installed game's three files loaded and supplied the land research tree.
+``era1991_baseline.json`` records what the 1991 starts depended on then. It was
+captured from HOI4 1.19.5.0 and is a frozen input of the generator:
 
 * every land equipment, land designer module and land sub-unit consumed by
   ``history/countries``, ``history/units``, ``common/ai_templates``,
-  ``common/ai_equipment`` and ``ac_release_maintenance.txt``, with the
-  technology that unlocks it. The unlock is resolved by
+  ``common/ai_equipment`` and ``ac_release_maintenance.txt``, and every other
+  consumed item that one of the three installed files unlocked, with the
+  technology that unlocked it. The unlock is resolved by
   ``tools/world_starts/technical.py`` (``Engine`` and ``Engine.unlock``), the
   resolver the start generators use: mod files first, same-named installed
   files as the fallback, earliest ``start_year`` then identifier on a tie;
 * every technology behind those items, every technology the three installed
-  files define, and every land technology the consumers grant or test, with
-  what each one enables today and where it sits in the research screen
-  (folders, the technologies it leads to, its sub-technologies);
+  files defined, and every land technology the consumers grant or test, with
+  what each one enabled, its categories and where it sat in the research
+  screen (folders, the technologies it leads to, its sub-technologies);
 * the land technology identifiers that installed scripts which still load
-  beside the mod name in a technology position.
+  beside the mod name in a technology position;
+* whether the loaded catalogue defines each equipment, module, sub-unit,
+  modifier block and OOB that the archive technology files name.
 
 Definitions used here:
 
@@ -42,26 +45,28 @@ Every row carries ``layer``: ``mod`` or ``installed``. Everything under
 ``installed`` and every row whose layer is ``installed`` was read from the
 installed game. Only identifiers and hashes are stored, never script text.
 
-Capture needs the installed game, read-only::
+``--check`` verifies the restoration invariant against the capture, with no
+installed game:
 
-    python -B tools/land_program/era1991_baseline.py --reference-game-root <installed-game>
+* for every consumer file, the consumed items unlocked by the technologies
+  that file grants are still unlocked by them, and each such technology is
+  still defined;
+* for every captured item that needs a technology, ``Engine.unlock`` still
+  chooses the same one, so the start generators keep writing the same grants.
 
-``--check`` fails when the live map differs from the JSON. Without a reference
-root (or ``ULYSSES_GAME_ROOT``) it still recomputes everything the repository
-decides (consumers, mod technologies, mod definitions, shadowing, the selected
-unlocks) with the installed facts taken from the JSON, compares the installed
-equipment and module unlock identifiers with
-``tools/compatibility/research_contract.json`` when both describe the same
-installed build, and says what it skipped. These are offline checks, not the
-HOI4 engine.
+With ``--reference-game-root`` (or ``ULYSSES_GAME_ROOT``) it also says whether
+the installed files the capture was read from are unchanged. A newer game
+build does not fail the check; it means the capture describes an older build.
 
-A consumed mod definition may inherit from an installed one, which the
-repository alone cannot resolve. The capture therefore records, under
-``installed.inherited_definitions``, each installed definition such an item
-inherits from and the installed files that definition is read from. Offline,
-the recorded facts of the item are kept only when the definition the resolver
-could not find is one of those and its files still load. A misspelt parent, or
-one the mod used to define, is an error.
+``--capture`` rewrites the capture. It needs the installed game and refuses to
+run while the mod ships any of the three files, because the state it records
+no longer exists in such a tree: recapture from a commit before the
+restoration. These are offline checks, not the HOI4 engine.
+
+A consumed mod definition may inherit from an installed one. The capture
+records, under ``installed.inherited_definitions``, each installed definition
+such an item inherits from and the installed files that definition is read
+from.
 """
 import argparse
 from collections import Counter
@@ -97,6 +102,15 @@ CONSUMERS = (
     (RELEASE, 'common/scripted_effects', 'ac_release_maintenance.txt'),
 )
 SECTIONS = ('enable_equipments', 'enable_equipment_modules', 'enable_subunits')
+# Statements of a technology definition that are engine keywords. Any other block
+# is a modifier block keyed by a sub-unit or a sub-unit category, and any other
+# scalar is a country modifier.
+TECH_BLOCKS = frozenset(SECTIONS + (
+    'enable_building', 'path', 'folder', 'categories', 'ai_will_do', 'allow', 'allow_branch', 'on_research_complete',
+    'on_research_complete_limit', 'sub_technologies', 'xor', 'dependencies', 'ai_research_weights'))
+TECH_SCALARS = frozenset(('research_cost', 'start_year', 'show_equipment_icon', 'show_effect_as_desc', 'desc',
+                          'doctrine', 'sub_tech_index', 'xp_research_type', 'xp_boost_cost', 'xp_research_bonus',
+                          'force_use_small_tech_layout'))
 TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|\#[^\n]*|>=|<=|!=|[{}=<>]|[^\s{}=<>]+')
 OPERATORS = ('=', '<', '>', '<=', '>=', '!=')
 TRIGGERS = ('has_tech', 'can_research', 'is_researching_technology')
@@ -307,7 +321,7 @@ class RecordedEngine(Engine):
                 body += [['folder', '=', [['name', '=', name]]] for name in row['folders']]
                 body += [['path', '=', [['leads_to_tech', '=', name]]] for name in row['leads_to']]
                 body += [[part, '=', [[name, None, None] for name in row[part]]]
-                         for part in ('sub_technologies',) + SECTIONS if row[part]]
+                         for part in ('sub_technologies', 'categories') + SECTIONS if row[part]]
                 result[ident] = body
                 files[ident] = path
         return result, files
@@ -336,7 +350,7 @@ def tree_links(body):
 def technology_row(engine, ident):
     body = engine.tech[ident]
     return dict(**source(engine, engine.tech_files[ident]), start_year=get(body, 'start_year'), **tree_links(body),
-                **{part: listed(body, part) for part in SECTIONS})
+                categories=listed(body, 'categories'), **{part: listed(body, part) for part in SECTIONS})
 
 
 def describe_equipment(engine, ident):
@@ -387,16 +401,17 @@ def installed_parent(engine, definitions, files, ident):
 
 
 KINDS = (
-    # kind, engine catalogue, engine file map, describer, land test, unlock map, why a row may have no technology
-    ('equipment', 'equipment', 'eq_files', describe_equipment,
-     lambda row: row['interface_category'] in LAND_INTERFACES,
+    # kind, engine catalogue, describer, land test, unlock map, why a row may have no technology
+    ('equipment', 'equipment', describe_equipment, lambda row: row['interface_category'] in LAND_INTERFACES,
      'eq_unlocks', lambda row: 'archetype' if row['is_archetype'] else None),
-    ('modules', 'modules', 'module_files', describe_module, lambda row: str(row['category']).startswith('tank_'),
+    ('modules', 'modules', describe_module, lambda row: str(row['category']).startswith('tank_'),
      'module_unlocks', lambda row: None),
-    ('subunits', 'units', 'unit_files', describe_subunit, lambda row: bool(row['group']),
+    ('subunits', 'units', describe_subunit, lambda row: bool(row['group']),
      'unit_unlocks', lambda row: 'active by default' if row['active'] == 'yes' else None),
 )
-DERIVED = ('technology', 'technology_layer', 'candidates', 'no_technology_reason', 'consumers')
+ITEM_KINDS = tuple(kind for kind, *_ in KINDS)
+# The engine's file map for each kind's definitions.
+ITEM_FILES = dict(equipment='eq_files', modules='module_files', subunits='unit_files')
 
 
 def installed_script_references(game, mod, land):
@@ -416,89 +431,88 @@ def capture_installed(game, mod, archive):
     files = {}
     for name in LAND_FILES:
         path = game / TECH_DIR / name
-        files[name] = dict(sha256=digest(path), technology_ids=technology_ids(path))
+        files[name] = dict(sha256=digest(path), technology_ids=technology_ids(path),
+                           shadowed_by_mod=(mod / TECH_DIR / name).exists())
     land = set(by_identifier(files)) | set(by_identifier(archive))
     references = installed_script_references(game, mod, land)
     named = {ident for row in references.values() for ident in row['technologies']}
     version = json.loads(read(game / 'launcher-settings.json'))['rawVersion']
-    return dict(note='Read from the installed game; verified only with --reference-game-root.', version=version,
+    return dict(note='Read from the installed game; comparable only with --reference-game-root.', version=version,
                 land_files=files, definition_files={}, inherited_definitions={}, script_references=references,
                 script_reference_ids_missing_from_archive=sorted(named - set(by_identifier(archive))))
 
 
-def build(game=None, recorded=None, carried=None):
-    """The baseline: live with an installed game, otherwise over the recorded installed facts.
+def technology_bodies(path):
+    """[(identifier, body)] for the technologies a file defines, in file order."""
+    rows = []
+    for key, _, value in lenient(read(path)):
+        if key.lower() == 'technologies' and isinstance(value, list):
+            rows.extend((ident, body) for ident, _, body in value if isinstance(body, list))
+    return rows
 
-    ``carried`` collects the mod definitions that could not be resolved without
-    the installed game and were therefore taken from the recorded baseline.
-    """
-    carried = [] if carried is None else carried
-    archive = archive_files()
-    if game:
-        engine = Engine(game)
-        installed = capture_installed(game, MOD, archive)
-    else:
-        engine = RecordedEngine(recorded)
-        installed = copy.deepcopy(recorded['installed'])
+
+def archive_catalogue(engine, game):
+    """Whether the loaded 1.19 and mod catalogue defines what the archive technology files name."""
+    categories = set()
+    for folder in (game, MOD):
+        for path in sorted((folder / 'common/unit_tags').glob('*.txt')):
+            if folder == game and not installed_file_loads(path.relative_to(game)):
+                continue
+            for key, _, value in lenient(read(path)):
+                if key == 'sub_unit_categories' and isinstance(value, list):
+                    categories.update(name for name, _, _ in value)
+    documented = set(re.findall(r'(?m)^\* \[(\w+)\]', read(game / 'documentation/modifiers_documentation.md')))
+    layer = lambda files, ident: source(engine, files[ident])['layer'] if ident in files else None
+    kinds = dict(enable_equipments=engine.eq_files, enable_equipment_modules=engine.module_files,
+                 enable_subunits=engine.unit_files)
+    found = dict({part: {} for part in SECTIONS}, blocks={}, modifiers={}, load_oob={})
     for name in LAND_FILES:
-        installed['land_files'][name]['shadowed_by_mod'] = (MOD / TECH_DIR / name).exists()
+        for _, body in technology_bodies(ARCHIVE / name):
+            for part in SECTIONS:
+                found[part].update({token: layer(kinds[part], token) for token in listed(body, part)})
+            for key, _, value in body:
+                if isinstance(value, list) and key not in TECH_BLOCKS:
+                    found['blocks'][key] = ('sub-unit' if key in engine.units else
+                                            'sub-unit category' if key in categories else None)
+                elif isinstance(value, str) and key not in TECH_SCALARS:
+                    found['modifiers'][key] = key in documented
+            for _, key, _, value in statements(body):
+                if key == 'load_oob' and isinstance(value, str):
+                    oob = unquote(value)
+                    found['load_oob'][oob] = ('mod' if (MOD / 'history/units' / (oob + '.txt')).exists() else
+                                              'installed' if (game / 'history/units' / (oob + '.txt')).exists() else None)
+    return {key: dict(sorted(rows.items())) for key, rows in found.items()}
+
+
+def capture(game):
+    """Read the effective map from the repository and the installed game."""
+    archive = archive_files()
+    engine = Engine(game)
+    installed = capture_installed(game, MOD, archive)
     in_installed, in_archive = by_identifier(installed['land_files']), by_identifier(archive)
     land = set(in_installed) | set(in_archive)
+    land_file_technologies = {ident for ident, path in engine.tech_files.items()
+                              if not path.is_relative_to(MOD) and path.name in LAND_FILES}
     consumers = scan_consumers(MOD)
 
-    def definition_facts(kind, ident):
-        """The recorded definition facts of an item, without the parts this run derives."""
-        row = (recorded or {}).get('items', {}).get(kind, {}).get(ident)
-        return {key: copy.deepcopy(value) for key, value in row.items() if key not in DERIVED} if row else None
-
     items, unknown = {}, {}
-    for kind, catalogue, sources, describe, is_land, unlocks, exempt in KINDS:
+    for kind, catalogue, describe, is_land, unlocks, exempt in KINDS:
         known = getattr(engine, catalogue)
         mapping = getattr(engine, unlocks)
         field = 'subunits' if kind == 'subunits' else 'words'
         named = set().union(*(row[field] for rows in consumers.values() for row in rows))
-        pool = named if kind == 'subunits' else named & (set(known) | set((recorded or {}).get('items', {}).get(kind, {})))
-        counts = tally(consumers, field, pool)
+        counts = tally(consumers, field, named if kind == 'subunits' else named & set(known))
         rows = {}
-        for ident in sorted(pool):
-            row = None
-            if ident in known:
-                try:
-                    row = describe(engine, ident)
-                except KeyError as missing:
-                    # A mod definition that inherits from an installed parent cannot be
-                    # resolved without the installed game; keep its recorded facts. That is
-                    # excused only when the definition the resolver could not find is one the
-                    # capture recorded as installed and its files still load. A cycle or an
-                    # unresolved inherited field is a ValueError and is reported as it is.
-                    if game:
-                        raise
-                    row = definition_facts(kind, ident)
-                    if row:
-                        parent = missing.args[0]
-                        read_from = installed.get('inherited_definitions', {}).get(kind, {}).get(parent)
-                        if not read_from or not all(installed_file_loads(name, replaced=engine.replaced)
-                                                    for name in read_from):
-                            raise ValueError(
-                                '%s %s inherits from %s, which the mod does not define and %s does not record as '
-                                'an installed definition that still loads. Correct the definition, or re-capture '
-                                'with --reference-game-root if the installed game now provides it.' % (
-                                    kind, ident, parent, BASELINE.name)) from missing
-                        row['definition'] = source(engine, getattr(engine, sources)[ident])
-                        carried.append(ident)
-            else:
-                # Defined only by the installed game, unless that installed file no longer loads.
-                row = definition_facts(kind, ident)
-                if row and (row['definition']['layer'] != 'installed'
-                            or not installed_file_loads(row['definition']['file'], replaced=engine.replaced)):
-                    row = None
-            if row is None:
-                if kind == 'subunits':
-                    unknown[ident] = counts[ident]
+        for ident in sorted(counts):
+            if ident not in known:
+                unknown[ident] = counts[ident]
                 continue
-            if not is_land(row):
-                continue
+            row = describe(engine, ident)
             candidates = sorted(set(mapping.get(ident, [])))
+            row['land'] = is_land(row)
+            # Other items stay only when one of the three installed files unlocks them today.
+            if not row['land'] and not land_file_technologies.intersection(candidates):
+                continue
             technology = engine.unlock(ident, mapping) if candidates else None
             row.update(technology=technology, candidates=candidates,
                        technology_layer=source(engine, engine.tech_files[technology])['layer'] if technology else None)
@@ -506,10 +520,10 @@ def build(game=None, recorded=None, carried=None):
                 row['no_technology_reason'] = exempt(row) or 'no effective unlock'
             row['consumers'] = counts[ident]
             rows[ident] = row
-            if row['definition']['layer'] == 'installed' and game:
+            if row['definition']['layer'] == 'installed':
                 installed['definition_files'][row['definition']['file']] = digest(game / row['definition']['file'])
-            elif game:
-                inherited = installed_parent(engine, known, getattr(engine, sources), ident)
+            elif row['land']:
+                inherited = installed_parent(engine, known, getattr(engine, ITEM_FILES[kind]), ident)
                 if inherited:
                     installed['inherited_definitions'].setdefault(kind, {})[inherited[0]] = inherited[1]
         items[kind] = rows
@@ -520,16 +534,13 @@ def build(game=None, recorded=None, carried=None):
 
     granted = tally(consumers, 'granted', set().union(*(row['granted'] for rows in consumers.values() for row in rows)))
     tested = tally(consumers, 'tested', set().union(*(row['tested'] for rows in consumers.values() for row in rows)))
-    scope = {ident for ident, path in engine.tech_files.items()
-             if not path.is_relative_to(MOD) and path.name in LAND_FILES}
-    scope |= {ident for ident in engine.tech if ident in land}
-    scope |= {ident for kind in ('equipment', 'modules', 'subunits') for row in items[kind].values()
-              for ident in row['candidates']}
+    scope = land_file_technologies | {ident for ident in engine.tech if ident in land}
+    scope |= {ident for kind in ITEM_KINDS for row in items[kind].values() for ident in row['candidates']}
     scope |= {ident for ident in set(granted) | set(tested) if ident in land}
     technologies = {}
     for ident in sorted(scope):
         row = technology_row(engine, ident) if ident in engine.tech else dict(
-            layer=None, file=None, start_year=None, folders=[], leads_to=[], sub_technologies=[],
+            layer=None, file=None, start_year=None, folders=[], leads_to=[], sub_technologies=[], categories=[],
             **{part: [] for part in SECTIONS})
         row.update(installed_file=in_installed.get(ident), archive_file=in_archive.get(ident),
                    granted_by=granted.get(ident, {}), tested_by=tested.get(ident, {}))
@@ -541,9 +552,11 @@ def build(game=None, recorded=None, carried=None):
         installed_technologies={name: len(installed['land_files'][name]['technology_ids']) for name in LAND_FILES},
         land_technology_ids=len(land),
         land_technology_ids_in_both=len(set(in_installed) & set(in_archive)),
-        consumed_land_items={kind: len(items[kind]) for kind in ('equipment', 'modules', 'subunits')},
-        consumed_land_items_without_technology=sorted(
-            ident for kind in ('equipment', 'modules', 'subunits') for ident, row in items[kind].items()
+        consumed_land_items={kind: sum(row['land'] for row in items[kind].values()) for kind in ITEM_KINDS},
+        consumed_other_items_unlocked_by_the_installed_files={
+            kind: sorted(ident for ident, row in items[kind].items() if not row['land']) for kind in ITEM_KINDS},
+        consumed_items_without_technology=sorted(
+            ident for kind in ITEM_KINDS for ident, row in items[kind].items()
             if row.get('no_technology_reason') == 'no effective unlock'),
         technologies=dict(total=len(technologies), mod=layers['mod'], installed=layers['installed'],
                           undefined=layers[None]),
@@ -553,7 +566,9 @@ def build(game=None, recorded=None, carried=None):
         installed_scripts_naming_land_technologies=len(installed['script_references']),
     )
     return dict(
-        schema=1, status=STATUS,
+        schema=2, status=STATUS,
+        capture='Pre-restoration capture: read while the installed infantry.txt, armor.txt and artillery.txt were '
+                'the effective land technology files. Frozen input of tools/land_program/build_era1991.py.',
         source_layer='Technical identifiers and file hashes only: repository mod files, the quarantined archive '
                      'technology files (mod provenance) and read-only installed files. No script text is copied.',
         land_technology_definition='An identifier defined by the installed infantry.txt, armor.txt or artillery.txt, '
@@ -561,29 +576,12 @@ def build(game=None, recorded=None, carried=None):
         resolver='tools/world_starts/technical.py Engine.unlock: mod files first, same-named installed files as '
                  'the fallback; earliest start_year, then identifier.',
         consumers={area: len(rows) for area, rows in consumers.items()},
-        summary=summary, installed=installed, archive=archive, items=items, technologies=technologies)
+        summary=summary, installed=installed, archive=archive, archive_catalogue=archive_catalogue(engine, game),
+        items=items, technologies=technologies)
 
 
 def render(value):
     return json.dumps(value, indent=2) + '\n'
-
-
-def differences(old, new, path='', found=None):
-    """Up to 40 paths at which two JSON values differ."""
-    found = [] if found is None else found
-    if len(found) >= 40:
-        return found
-    if isinstance(old, dict) and isinstance(new, dict):
-        for key in sorted(set(old) | set(new)):
-            if key not in old:
-                found.append(f'{path}/{key}: only in the live map')
-            elif key not in new:
-                found.append(f'{path}/{key}: only in the JSON')
-            else:
-                differences(old[key], new[key], f'{path}/{key}', found)
-    elif old != new:
-        found.append(f'{path}: JSON {json.dumps(old)[:120]} != live {json.dumps(new)[:120]}')
-    return found
 
 
 def contract_findings(value):
@@ -608,57 +606,118 @@ def contract_findings(value):
     return compared, findings
 
 
+def enabled(row_or_body):
+    """(equipment and modules, sub-units) a recorded row or a live definition enables."""
+    if isinstance(row_or_body, dict):
+        parts = {part: row_or_body[part] for part in SECTIONS}
+    else:
+        parts = {part: listed(row_or_body, part) for part in SECTIONS}
+    return set(parts['enable_equipments']) | set(parts['enable_equipment_modules']), set(parts['enable_subunits'])
+
+
+def verify(frozen):
+    """Failures of the restoration invariant, and what was compared.
+
+    For every consumer file, the consumed items unlocked by the technologies
+    that file grants must still be unlocked by them, and every such technology
+    must still be defined. For every captured item that needs a technology,
+    ``Engine.unlock`` must still choose the same one, so the start generators
+    keep writing the same grants.
+    """
+    failures = []
+    for name, row in archive_files().items():
+        if row['sha256'] != frozen['archive'][name]['sha256']:
+            failures.append('the archive %s changed since the capture' % name)
+    engine = RecordedEngine(frozen)
+    before = {ident: enabled(row) for ident, row in frozen['technologies'].items()}
+    after = {ident: enabled(engine.tech[ident]) for ident in before if ident in engine.tech}
+    consumers = scan_consumers(MOD)
+    files = grants = 0
+    for area, rows in consumers.items():
+        for row in rows:
+            granted = sorted(row['granted'] & set(before))
+            if not granted:
+                continue
+            files += 1
+            grants += len(granted)
+            where = '%s/%s' % (area, row['file']) if area != RELEASE else area
+            for ident in granted:
+                if ident not in after:
+                    failures.append('%s grants %s, which is no longer defined' % (where, ident))
+            now = [after.get(ident, (set(), set())) for ident in granted]
+            for ident in granted:
+                lost = (before[ident][0] & row['words']) - set().union(*(pair[0] for pair in now))
+                lost |= (before[ident][1] & row['subunits']) - set().union(*(pair[1] for pair in now))
+                if lost:
+                    failures.append('%s: %s no longer unlocks %s, and no other grant in the file does' % (
+                        where, ident, ', '.join(sorted(lost))))
+    selections = 0
+    for kind, _, _, _, unlocks, _ in KINDS:
+        mapping = getattr(engine, unlocks)
+        for ident, row in frozen['items'][kind].items():
+            if not row['technology'] or (kind == 'subunits' and row['active'] == 'yes'):
+                continue
+            selections += 1
+            chosen = engine.unlock(ident, mapping) if mapping.get(ident) else None
+            if chosen != row['technology']:
+                failures.append('%s %s: the unlock chosen for the starts changed from %s to %s' % (
+                    kind, ident, row['technology'], chosen))
+    return failures, dict(files=files, grants=grants, selections=selections)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--reference-game-root', type=Path,
                         help='read-only installed game; defaults to ULYSSES_GAME_ROOT')
-    parser.add_argument('--check', action='store_true', help='fail when the live map differs from the JSON')
+    parser.add_argument('--check', action='store_true', help='verify the restoration invariant against the capture')
+    parser.add_argument('--capture', action='store_true',
+                        help='write the capture; only on a tree that does not ship the three land files')
     args = parser.parse_args()
     game = args.reference_game_root or (Path(os.environ['ULYSSES_GAME_ROOT']) if os.environ.get('ULYSSES_GAME_ROOT') else None)
     if game and not (game / TECH_DIR).is_dir():
         raise SystemExit('not a HOI4 install: %s' % game)
-    if not game and not args.check:
-        raise SystemExit('Capturing needs --reference-game-root (or ULYSSES_GAME_ROOT). '
-                         'Use --check to compare the repository with the committed baseline.')
-    recorded = json.loads(read(BASELINE)) if BASELINE.exists() else None
-    if not game and recorded is None:
-        raise SystemExit('Missing ' + BASELINE.name)
-    carried = []
-    value = build(game, None if game else recorded, carried)
-    compared, findings = contract_findings(value)
-    if findings:
-        raise SystemExit('era1991_baseline: ' + '\n  '.join(findings))
-    text = render(value)
-    counts = value['summary']
-    if not args.check:
-        BASELINE.write_text(text, encoding='utf-8', newline='\n')
-        print('era1991_baseline: wrote %s (%d technologies, %s consumed land items)' % (
-            BASELINE.name, counts['technologies']['total'], counts['consumed_land_items']))
+    if args.capture == args.check:
+        raise SystemExit('Choose one of --check or --capture.')
+    if args.capture:
+        shipped = [name for name in LAND_FILES if (MOD / TECH_DIR / name).exists()]
+        if shipped:
+            raise SystemExit('The mod ships %s, so the pre-restoration state is not in this tree. Recapture from a '
+                             'commit before the restoration.' % ', '.join(shipped))
+        if not game:
+            raise SystemExit('--capture needs --reference-game-root (or ULYSSES_GAME_ROOT).')
+        value = capture(game)
+        compared, findings = contract_findings(value)
+        if findings:
+            raise SystemExit('era1991_baseline: ' + '\n  '.join(findings))
+        BASELINE.write_text(render(value), encoding='utf-8', newline='\n')
+        print('era1991_baseline: wrote %s (%d technologies; consumed land items %s; research_contract.json agreed '
+              'for %d of %d files)' % (BASELINE.name, value['summary']['technologies']['total'],
+                                       value['summary']['consumed_land_items'], compared, len(LAND_FILES)))
         return
-    if recorded is None or text != BASELINE.read_bytes().decode('utf-8').replace('\r\n', '\n'):
-        print('era1991_baseline: the live map differs from %s' % BASELINE.name)
-        for line in differences(recorded, value) if recorded is not None else ['no committed baseline']:
+    frozen = json.loads(read(BASELINE))
+    failures, compared = verify(frozen)
+    if failures:
+        print('era1991_baseline: the restoration invariant does not hold')
+        for line in failures[:60]:
             print('  ' + line)
-        print('  Review the change, then re-capture with --reference-game-root <installed-game>.')
         raise SystemExit(1)
-    installed = value['summary']['technologies']['installed']
-    definitions = sum(1 for kind in ('equipment', 'modules', 'subunits') for row in value['items'][kind].values()
-                      if row['definition']['layer'] == 'installed')
-    if game:
-        print('era1991_baseline: the live map matches %s, installed files included (%s)' % (
-            BASELINE.name, value['installed']['version']))
+    print('era1991_baseline: every captured unlock survives (%d consumer files, %d grants of captured technologies, '
+          '%d unlock choices unchanged)' % (compared['files'], compared['grants'], compared['selections']))
+    if not game:
+        print('  skipped, needs --reference-game-root or ULYSSES_GAME_ROOT: comparing the capture with the installed '
+              'files it was read from')
+        return
+    drift = [name for name in LAND_FILES
+             if digest(game / TECH_DIR / name) != frozen['installed']['land_files'][name]['sha256']]
+    drift += [relative for relative, sha in frozen['installed']['definition_files'].items()
+              if not (game / relative).exists() or digest(game / relative) != sha]
+    version = json.loads(read(game / 'launcher-settings.json'))['rawVersion']
+    if drift:
+        # A game patch does not break the mod-side invariant; it means the capture describes an older build.
+        print('  note: %d installed files differ from the capture (%s, installed %s): %s' % (
+            len(drift), frozen['installed']['version'], version, ', '.join(drift[:8])))
     else:
-        print('era1991_baseline: the repository matches %s' % BASELINE.name)
-        print('  verified from the repository: %d consumer files, %d mod technology rows, self-contained mod '
-              'definitions, shadowing of the three installed files, and every selected unlock' % (
-                  sum(value['consumers'].values()), counts['technologies']['mod']))
-        print('  skipped, needs --reference-game-root or ULYSSES_GAME_ROOT: installed file hashes, %d installed '
-              'technology rows, %d installed item definitions, %d mod definitions that inherit from installed '
-              'parents, %d installed script files, and any newly consumed item that only the installed game '
-              'defines' % (installed, definitions, len(carried), len(value['installed']['script_references'])))
-    print('  research_contract.json: %s' % (
-        'installed equipment and module unlock identifiers agree for %d of %d files' % (compared, len(LAND_FILES))
-        if compared else 'describes a different installed build; comparison skipped'))
+        print('  the installed files the capture was read from are unchanged (%s)' % version)
 
 
 if __name__ == '__main__':

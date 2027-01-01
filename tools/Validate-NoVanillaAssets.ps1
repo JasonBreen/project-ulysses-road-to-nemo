@@ -118,8 +118,8 @@ foreach ($descriptor in $descriptorPaths) {
         continue
     }
     $text = Get-Content -LiteralPath $descriptor -Raw
-    if ($text -notmatch 'supported_version\s*=\s*"1\.19\.\*"') {
-        [void]$errors.Add("Descriptor does not target supported_version=1.19.*: $descriptor")
+    if ($text -notmatch 'supported_version\s*=\s*"1\.20\.\*"') {
+        [void]$errors.Add("Descriptor does not target supported_version=1.20.*: $descriptor")
     }
     if ($text -match '(?i)(remote_file_id|[A-Z]:\\[^\r\n"]*(?:Hearts of Iron IV|Project[- ]Ulysses))') {
         [void]$errors.Add("Descriptor contains a remote ID or developer-local absolute path: $descriptor")

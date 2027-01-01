@@ -123,3 +123,5 @@ Static comparison of the script, interface, history, map and English localisatio
 - The installed `infantry.txt` gained one hidden technology, `TtbE_river_fleet_tech`.
 
 What the executable itself changed is unknown. Whether to move the target to 1.20.1.0 or hold it at 1.19.5.0 is an owner decision; until then all static and native evidence is for 1.19.5.0.
+
+The owner chose to port on 14 December 2026. The port continues in [PORT_1_20.md](PORT_1_20.md).

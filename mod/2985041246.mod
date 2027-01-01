@@ -7,7 +7,7 @@ tags={
 	"Gameplay"
 	"National Focuses"
 }
-supported_version="1.19.*"
+supported_version="1.20.*"
 
 replace_path="map/strategicregions"
 replace_path="map/supplyareas"

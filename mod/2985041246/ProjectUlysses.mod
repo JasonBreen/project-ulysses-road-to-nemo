@@ -27,7 +27,7 @@ replace_path="common/special_projects/prototype_rewards"
 replace_path="common/special_projects/specialization"
 replace_path="common/special_projects/project_tags"
 replace_path="common/scientist_traits"
-supported_version="1.19.*"
+supported_version="1.20.*"
 
 # Strangereal owns these authored systems; do not merge WWII/DLC country content.
 replace_path="events"

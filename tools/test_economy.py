@@ -323,7 +323,12 @@ class EconomyTests(unittest.TestCase):
     def test_workspace_is_relative_and_tasks_are_manual(self):
         workspace = json.loads((ROOT / "Project-Ulysses.code-workspace").read_text(encoding="utf-8"))
         self.assertEqual(workspace["folders"], [{"name": "Project Ulysses", "path": "."}])
-        self.assertNotIn("settings", workspace)
+        # Only the shared Git and file-view settings (also in .vscode/settings.json),
+        # which hide agent worktrees and stale branches; no personal preferences.
+        folder_settings = json.loads((ROOT / ".vscode/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(workspace["settings"], folder_settings)
+        for key in folder_settings:
+            self.assertTrue(key.startswith(("git.", "files.", "search.")), key)
         self.assertNotIn("extensions", workspace)
         tasks = {task["label"]: task for task in workspace["tasks"]["tasks"]}
         self.assertEqual(len(tasks), 3)
